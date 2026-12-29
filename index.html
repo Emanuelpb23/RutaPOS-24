@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RutaPOS v24</title>
+<meta name="theme-color" content="#0f766e">
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f1f5f9;color:#0f172a}
+header{background:#0f766e;color:white;padding:14px;text-align:center}
+header h1{margin:0;font-size:24px}
+nav{display:flex;gap:6px;padding:8px;background:white;position:sticky;top:0;z-index:5;overflow-x:auto}
+nav button{flex:1;padding:12px 6px;border:0;border-radius:10px;background:#e2e8f0;font-weight:bold;min-width:78px}
+nav button.activo{background:#0f766e;color:white}
+main{padding:12px;max-width:900px;margin:auto}
+section{display:none}
+section.activa{display:block}
+.card{background:white;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px #0002}
+input,select,textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
+button.accion{width:100%;padding:14px;border:0;border-radius:12px;background:#0f766e;color:white;font-size:17px;font-weight:bold;margin-top:8px}
+button.secundario{background:#334155}
+button.peligro{background:#dc2626}
+.item{border-bottom:1px solid #e2e8f0;padding:10px 0}
+.fila{display:flex;justify-content:space-between;gap:10px}
+.total{font-size:22px;font-weight:bold;text-align:right;margin-top:10px}
+label{font-weight:bold;font-size:14px}
+@media print{header,nav,main{display:none}#ticket{display:block!important}}
+#ticket{display:none;width:58mm;font-family:monospace;font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>🚚 RutaPOS v24</h1><div>Reparto y ventas en ruta</div></header>
+<nav>
+<button id="btn-ventas" class="activo" onclick="mostrar('ventas')">Ventas</button>
+<button id="btn-clientes" onclick="mostrar('clientes')">Clientes</button>
+<button id="btn-almacen" onclick="mostrar('almacen')">Almacén</button>
+<button id="btn-corte" onclick="mostrar('corte')">Corte</button>
+</nav>
+<main>
+<section id="ventas" class="activa">
+<div class="card">
+<h2>🧾 Nueva venta</h2>
+<label>Cliente</label>
+<select id="venta-cliente"></select>
+<label>Producto</label>
+<select id="venta-producto"></select>
+<label>Cantidad</label>
+<input id="venta-cantidad" type="number" value="1" min="1">
+<button class="accion" onclick="agregarCarrito()">Agregar al carrito</button>
+</div>
+<div class="card">
+<h3>Carrito</h3>
+<div id="carrito"></div>
+<div class="total" id="total-venta">$0.00</div>
+<label>Pagó con</label>
+<input id="venta-pago" type="number" placeholder="0.00">
+<label>Tipo de pago</label>
+<select id="venta-tipo">
+<option value="Efectivo">Efectivo</option>
+<option value="Transferencia">Transferencia</option>
+<option value="Fiado">Fiado</option>
+</select>
+<button class="accion" onclick="cobrar()">💰 Cobrar e imprimir</button>
+<button class="accion secundario" onclick="cobrarWhatsApp()">Enviar por WhatsApp</button>
+</div>
+</section>
+
+<section id="clientes">
+<div class="card">
+<h2>👥 Nuevo cliente</h2>
+<input id="cliente-nombre" placeholder="Nombre o tienda">
+<input id="cliente-telefono" placeholder="WhatsApp 10 dígitos" type="tel">
+<input id="cliente-direccion" placeholder="Dirección / referencia">
+<button class="accion" onclick="guardarCliente()">Guardar cliente</button>
+</div>
+<div class="card">
+<h3>Mis clientes</h3>
+<input id="buscar-cliente" placeholder="Buscar cliente..." oninput="pintarClientes()">
+<div id="lista-clientes"></div>
+</div>
+</section>
+<section id="almacen">
+<div class="card">
+<h2>📦 Nuevo producto</h2>
+<input id="producto-nombre" placeholder="Nombre del producto">
+<input id="producto-precio" type="number" placeholder="Precio de venta">
+<input id="producto-stock" type="number" placeholder="Stock en camioneta">
+<button class="accion" onclick="guardarProducto()">Guardar producto</button>
+</div>
+<div class="card">
+<h3>Inventario</h3>
+<div id="lista-productos"></div>
+</div>
+</section>
+
+<section id="corte">
+<div class="card">
+<h2>📊 Corte del día</h2>
+<div id="resumen-corte"></div>
+<button class="accion" onclick="pintarCorte()">Actualizar corte</button>
+</div>
+<div class="card">
+<h3>💾 Respaldo</h3>
+<button class="accion secundario" onclick="exportarRespaldo()">Exportar respaldo</button>
+<label style="display:block;margin-top:14px">Importar respaldo</label>
+<input type="file" accept=".json" onchange="importarRespaldo(event)">
+</div>
+</section>
+</main>
+<div id="ticket"></div>
+<script src="datos.js"></script>
+<script src="ventas.js"></script>
+<script src="almacen.js"></script>
+<script src="corte.js"></script>
+</body>
+</html>
