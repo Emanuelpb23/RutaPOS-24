@@ -1,117 +1,172 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RutaPOS v24</title>
-<meta name="theme-color" content="#0f766e">
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RutaPOS v25</title><meta name="theme-color" content="#0b1220">
 <style>
-*{box-sizing:border-box;font-family:Arial,sans-serif}
-body{margin:0;background:#f1f5f9;color:#0f172a}
-header{background:#0f766e;color:white;padding:14px;text-align:center}
-header h1{margin:0;font-size:24px}
-nav{display:flex;gap:6px;padding:8px;background:white;position:sticky;top:0;z-index:5;overflow-x:auto}
-nav button{flex:1;padding:12px 6px;border:0;border-radius:10px;background:#e2e8f0;font-weight:bold;min-width:78px}
-nav button.activo{background:#0f766e;color:white}
-main{padding:12px;max-width:900px;margin:auto}
-section{display:none}
-section.activa{display:block}
-.card{background:white;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px #0002}
-input,select,textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
-button.accion{width:100%;padding:14px;border:0;border-radius:12px;background:#0f766e;color:white;font-size:17px;font-weight:bold;margin-top:8px}
-button.secundario{background:#334155}
-button.peligro{background:#dc2626}
-.item{border-bottom:1px solid #e2e8f0;padding:10px 0}
-.fila{display:flex;justify-content:space-between;gap:10px}
-.total{font-size:22px;font-weight:bold;text-align:right;margin-top:10px}
-label{font-weight:bold;font-size:14px}
-@media print{header,nav,main{display:none}#ticket{display:block!important}}
-#ticket{display:none;width:58mm;font-family:monospace;font-size:12px}
-</style>
-</head>
-<body>
-<header><h1>🚚 RutaPOS v24</h1><div>Reparto y ventas en ruta</div></header>
+*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#0b1220;color:#e5e7eb}
+header{background:#111827;padding:14px;text-align:center;border-bottom:2px solid #f59e0b}
+header h1{margin:0;font-size:23px;color:#fbbf24}nav{display:flex;gap:6px;padding:8px;background:#111827;position:sticky;top:0;z-index:5;overflow-x:auto}
+nav button{flex:1;padding:12px 6px;border:0;border-radius:10px;background:#1f2937;color:#e5e7eb;font-weight:bold;min-width:76px}
+nav button.activo{background:#f59e0b;color:#111827}main{padding:12px;max-width:900px;margin:auto}
+section{display:none}section.activa{display:block}.card{background:#111827;border:1px solid #374151;border-radius:14px;padding:14px;margin-bottom:12px}
+input,select{width:100%;padding:12px;margin:6px 0;border:1px solid #4b5563;border-radius:10px;font-size:16px;background:#1f2937;color:#fff}
+button.accion{width:100%;padding:14px;border:0;border-radius:12px;background:#f59e0b;color:#111827;font-size:17px;font-weight:bold;margin-top:8px}
+button.sec{background:#374151;color:#fff}button.pel{background:#dc2626;color:#fff}
+.item{border-bottom:1px solid #374151;padding:10px 0}.fila{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.total{font-size:22px;font-weight:bold;text-align:right}.num{background:#f59e0b;color:#111;border-radius:50%;width:30px;height:30px;text-align:center;line-height:30px;font-weight:bold;flex:none}
+small{color:#9ca3af}.vencido{color:#fbbf24;font-weight:bold}.mini{padding:8px 10px;border-radius:8px;border:0;background:#374151;color:#fff}
+@media print{header,nav,main{display:none}#ticket{display:block!important;color:#000}}
+#ticket{display:none;width:58mm;font-family:monospace;font-size:12px;white-space:pre-wrap}
+</style></head><body>
+<header><h1>🚚 RutaPOS v25</h1><div>Amaranto San Carlos</div></header>
 <nav>
-<button id="btn-ventas" class="activo" onclick="mostrar('ventas')">Ventas</button>
+<button id="btn-ruta" class="activo" onclick="mostrar('ruta')">Mi ruta</button>
+<button id="btn-ventas" onclick="mostrar('ventas')">Venta</button>
 <button id="btn-clientes" onclick="mostrar('clientes')">Clientes</button>
 <button id="btn-almacen" onclick="mostrar('almacen')">Almacén</button>
-<button id="btn-corte" onclick="mostrar('corte')">Corte</button>
-</nav>
+<button id="btn-proveedores" onclick="mostrar('proveedores')">Proveedores</button>
+<button id="btn-corte" onclick="mostrar('corte')">Corte</button></nav>
 <main>
-<section id="ventas" class="activa">
-<div class="card">
-<h2>🧾 Nueva venta</h2>
-<label>Cliente</label>
-<select id="venta-cliente"></select>
-<label>Producto</label>
-<select id="venta-producto"></select>
-<label>Cantidad</label>
-<input id="venta-cantidad" type="number" value="1" min="1">
-<button class="accion" onclick="agregarCarrito()">Agregar al carrito</button>
-</div>
-<div class="card">
-<h3>Carrito</h3>
-<div id="carrito"></div>
-<div class="total" id="total-venta">$0.00</div>
-<label>Pagó con</label>
-<input id="venta-pago" type="number" placeholder="0.00">
-<label>Tipo de pago</label>
-<select id="venta-tipo">
-<option value="Efectivo">Efectivo</option>
-<option value="Transferencia">Transferencia</option>
-<option value="Fiado">Fiado</option>
-</select>
-<button class="accion" onclick="cobrar()">💰 Cobrar e imprimir</button>
-<button class="accion secundario" onclick="cobrarWhatsApp()">Enviar por WhatsApp</button>
-</div>
-</section>
+<section id="ruta" class="activa"><div class="card"><h2>Mi ruta de hoy</h2>
+<label>Ruta</label><input id="ruta-nombre" value="Ruta 1" oninput="pintarRuta()">
+<div id="lista-ruta"></div>
+<button class="accion sec" onclick="ventaOcasional()">Venta ocasional / Público general</button></div>
+<div class="card" id="visita-card" style="display:none"><h2>Detalle de visita</h2>
+<div id="visita-info"></div><div id="visita-productos"></div>
+<label>Pago / abono $</label><input id="visita-pago" type="number" value="0">
+<label>Lo que se le deja es</label><select id="visita-modo">
+<option value="Consignación">Consignación</option><option value="Crédito">Crédito</option>
+<option value="Contado">Venta de contado</option></select>
+<label>Fecha compromiso (opcional)</label><input id="visita-fecha" type="date">
+<button class="accion" onclick="guardarVisita()">Guardar visita</button>
+<div id="visita-botones"></div></div>
+<div class="card"><h3>Reporte de ruta</h3><div id="reporte-ruta"></div></div></section>
 
-<section id="clientes">
-<div class="card">
-<h2>👥 Nuevo cliente</h2>
+<section id="ventas"><div class="card"><h2>🧾 Nueva venta</h2>
+<label>Cliente</label><select id="venta-cliente"></select>
+<label>Producto</label><select id="venta-producto"></select>
+<label>Cantidad</label><input id="venta-cantidad" type="number" value="1" min="1">
+<button class="accion" onclick="agregarCarrito()">Agregar al carrito</button></div>
+<div class="card"><h3>Carrito</h3><div id="carrito"></div><div class="total" id="total-venta">$0.00</div>
+<label>Pagó con</label><input id="venta-pago" type="number" placeholder="0.00">
+<label>Tipo</label><select id="venta-tipo"><option>Efectivo</option><option>Transferencia</option><option>Crédito</option></select>
+<label>Fecha compromiso (opcional)</label><input id="venta-fecha" type="date">
+<button class="accion" onclick="cobrar()">💰 Cobrar e imprimir</button>
+<button class="accion sec" onclick="cobrarWhatsApp()">Enviar por WhatsApp</button></div></section>
+
+<section id="clientes"><div class="card"><h2>👥 Nuevo cliente</h2>
 <input id="cliente-nombre" placeholder="Nombre o tienda">
 <input id="cliente-telefono" placeholder="WhatsApp 10 dígitos" type="tel">
 <input id="cliente-direccion" placeholder="Dirección / referencia">
-<button class="accion" onclick="guardarCliente()">Guardar cliente</button>
-</div>
-<div class="card">
-<h3>Mis clientes</h3>
-<input id="buscar-cliente" placeholder="Buscar cliente..." oninput="pintarClientes()">
-<div id="lista-clientes"></div>
-</div>
-</section>
-<section id="almacen">
-<div class="card">
-<h2>📦 Nuevo producto</h2>
-<input id="producto-nombre" placeholder="Nombre del producto">
-<input id="producto-precio" type="number" placeholder="Precio de venta">
-<input id="producto-stock" type="number" placeholder="Stock en camioneta">
-<button class="accion" onclick="guardarProducto()">Guardar producto</button>
-</div>
-<div class="card">
-<h3>Inventario</h3>
-<div id="lista-productos"></div>
-</div>
-</section>
+<input id="cliente-ruta" placeholder="Ruta (ej. Ruta 1)" value="Ruta 1">
+<label>Tipo</label><select id="cliente-tipo"><option>Consignación variable</option>
+<option>Consignación fija</option><option>Crédito</option><option>Contado</option></select>
+<button class="accion" onclick="guardarCliente()">Guardar cliente</button></div>
+<div class="card"><h3>Mis clientes</h3><input id="buscar-cliente" placeholder="Buscar..." oninput="pintarClientes()">
+<div id="lista-clientes"></div></div>
+<div class="card"><h3>Historial / aclaraciones</h3><div id="historial"></div></div></section>
 
-<section id="corte">
-<div class="card">
-<h2>📊 Corte del día</h2>
-<div id="resumen-corte"></div>
-<button class="accion" onclick="pintarCorte()">Actualizar corte</button>
-</div>
-<div class="card">
-<h3>💾 Respaldo</h3>
-<button class="accion secundario" onclick="exportarRespaldo()">Exportar respaldo</button>
-<label style="display:block;margin-top:14px">Importar respaldo</label>
-<input type="file" accept=".json" onchange="importarRespaldo(event)">
-</div>
-</section>
-</main>
-<div id="ticket"></div>
-<script src="datos.js"></script>
-<script src="ventas.js"></script>
-<script src="almacen.js"></script>
-<script src="corte.js"></script>
-</body>
-</html>
+<section id="almacen"><div class="card"><h2>📦 Nuevo producto</h2>
+<input id="producto-nombre" placeholder="Nombre"><input id="producto-precio" type="number" placeholder="Precio">
+<input id="producto-stock" type="number" placeholder="Stock en camioneta">
+<button class="accion" onclick="guardarProducto()">Guardar producto</button></div>
+<div class="card"><h3>Inventario</h3><div id="lista-productos"></div></div></section>
+
+<section id="proveedores"><div class="card"><h2>🏭 Nuevo proveedor</h2>
+<input id="prov-nombre" placeholder="Nombre"><input id="prov-telefono" placeholder="Teléfono">
+<button class="accion" onclick="guardarProveedor()">Guardar proveedor</button></div>
+<div class="card"><h3>Proveedores</h3><div id="lista-proveedores"></div></div></section>
+
+<section id="corte"><div class="card"><h2>📊 Corte del día</h2><div id="resumen-corte"></div>
+<button class="accion" onclick="pintarCorte()">Actualizar</button></div>
+<div class="card"><h3>💾 Respaldo</h3><button class="accion sec" onclick="exportarRespaldo()">Exportar respaldo</button>
+<input type="file" accept=".json" onchange="importarRespaldo(event)"></div></section>
+</main><div id="ticket"></div>
+<script>
+let clientes=JSON.parse(localStorage.getItem('rutapos_clientes')||'[]');
+let productos=JSON.parse(localStorage.getItem('rutapos_productos')||'[]');
+let ventas=JSON.parse(localStorage.getItem('rutapos_ventas')||'[]');
+let proveedores=JSON.parse(localStorage.getItem('rutapos_proveedores')||'[]');
+let movimientos=JSON.parse(localStorage.getItem('rutapos_movimientos')||'[]');
+let carrito=[],visitaId=null,ultimoMov=null;
+clientes.forEach((c,i)=>{c.saldo=+c.saldo||0;c.ruta=c.ruta||'Ruta 1';c.orden=c.orden??i;c.consigna=c.consigna||{};c.tipo=c.tipo||'Consignación variable'});
+function guardarTodo(){localStorage.setItem('rutapos_clientes',JSON.stringify(clientes));localStorage.setItem('rutapos_productos',JSON.stringify(productos));localStorage.setItem('rutapos_ventas',JSON.stringify(ventas));localStorage.setItem('rutapos_proveedores',JSON.stringify(proveedores));localStorage.setItem('rutapos_movimientos',JSON.stringify(movimientos))}
+function dinero(n){return '$'+Number(n||0).toFixed(2)}
+function mostrar(id){document.querySelectorAll('section').forEach(s=>s.classList.remove('activa'));document.querySelectorAll('nav button').forEach(b=>b.classList.remove('activo'));document.getElementById(id).classList.add('activa');document.getElementById('btn-'+id).classList.add('activo');if(id==='corte')pintarCorte();if(id==='ruta')pintarRuta()}
+function guardarCliente(){let n=document.getElementById('cliente-nombre').value.trim();if(!n)return alert('Escribe el nombre');
+clientes.push({id:Date.now(),nombre:n,telefono:document.getElementById('cliente-telefono').value.trim(),direccion:document.getElementById('cliente-direccion').value.trim(),ruta:document.getElementById('cliente-ruta').value.trim()||'Ruta 1',tipo:document.getElementById('cliente-tipo').value,orden:clientes.length,saldo:0,consigna:{}});
+guardarTodo();pintarTodo();alert('Cliente guardado')}
+function pintarClientes(){let b=(document.getElementById('buscar-cliente').value||'').toLowerCase();
+document.getElementById('lista-clientes').innerHTML=clientes.filter(c=>c.nombre.toLowerCase().includes(b)).map(c=>`<div class="item"><div class="fila"><b>${c.nombre}</b><span>${dinero(c.saldo)}</span></div><small>${c.ruta} · ${c.tipo} ${c.fechaCompromiso?'· compromiso '+c.fechaCompromiso:''}</small><br><button class="mini" onclick="abrirVisita(${c.id})">Visita</button> <button class="mini" onclick="verHistorial(${c.id})">Historial</button></div>`).join('')||'<p>No hay clientes.</p>'}
+function pintarSelects(){document.getElementById('venta-cliente').innerHTML='<option value="0">Público general</option>'+clientes.map(c=>`<option value="${c.id}">${c.nombre}</option>`).join('');
+document.getElementById('venta-producto').innerHTML=productos.map(p=>`<option value="${p.id}">${p.nombre} - ${dinero(p.precio)} (stock ${p.stock})</option>`).join('')}
+function clientesRuta(){let r=document.getElementById('ruta-nombre').value.trim();return clientes.filter(c=>c.ruta===r).sort((a,b)=>a.orden-b.orden)}
+function pintarRuta(){let lista=clientesRuta();let hoy=new Date().toISOString().slice(0,10);
+document.getElementById('lista-ruta').innerHTML=lista.map((c,i)=>`<div class="item" draggable="true" ondragstart="arrastrar(event,${c.id})" ondragover="event.preventDefault()" ondrop="soltar(event,${c.id})"><div class="fila"><span class="num">${i+1}</span><b style="flex:1">${c.nombre}</b><span>${dinero(c.saldo)}</span></div><small>${c.tipo}${c.fechaCompromiso&&c.fechaCompromiso<hoy?' · <span class=vencido>Vencido '+c.fechaCompromiso+'</span>':''}</small><br><button class="mini" onclick="mover(${c.id},-1)">↑</button> <button class="mini" onclick="mover(${c.id},1)">↓</button> <button class="mini" onclick="abrirVisita(${c.id})">Visita</button></div>`).join('')||'<p>Sin clientes en esta ruta.</p>';
+let movHoy=movimientos.filter(m=>new Date(m.fecha).toDateString()===new Date().toDateString());
+document.getElementById('reporte-ruta').innerHTML=`Visitas hoy: <b>${movHoy.length}</b><br>Cobrado hoy: <b>${dinero(movHoy.reduce((s,m)=>s+m.pago,0))}</b><br>Por cobrar en ruta: <b>${dinero(lista.reduce((s,c)=>s+c.saldo,0))}</b>`}
+let arrastrado=null;function arrastrar(e,id){arrastrado=id}
+function soltar(e,id){let l=clientesRuta();let a=l.findIndex(c=>c.id===arrastrado),b=l.findIndex(c=>c.id===id);let x=l.splice(a,1)[0];l.splice(b,0,x);l.forEach((c,i)=>c.orden=i);guardarTodo();pintarRuta()}
+function mover(id,d){let l=clientesRuta();let i=l.findIndex(c=>c.id===id),j=i+d;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];l.forEach((c,k)=>c.orden=k);guardarTodo();pintarRuta()}
+function abrirVisita(id){visitaId=id;mostrar('ruta');let c=clientes.find(x=>x.id===id);
+document.getElementById('visita-card').style.display='block';
+document.getElementById('visita-info').innerHTML=`<b>${c.nombre}</b><br>Tenía / saldo: <b>${dinero(c.saldo)}</b><br><small>${c.tipo}</small>`;
+document.getElementById('visita-productos').innerHTML=productos.map(p=>`<div class="item"><b>${p.nombre}</b> <small>${dinero(p.precio)} · en su tienda: ${c.consigna[p.id]||0} · camioneta: ${p.stock}</small><div class="fila"><span>Devuelve</span><input id="dev-${p.id}" type="number" value="0" style="width:90px"><span>Se le deja</span><input id="ent-${p.id}" type="number" value="0" style="width:90px"></div></div>`).join('')||'<p>Agrega productos en Almacén.</p>';
+document.getElementById('visita-botones').innerHTML='';window.scrollTo(0,document.body.scrollHeight)}
+function guardarVisita(){let c=clientes.find(x=>x.id===visitaId);if(!c)return;
+let pago=+document.getElementById('visita-pago').value||0,modo=document.getElementById('visita-modo').value;
+let anterior=c.saldo,devuelto=0,entregado=0,detalle=[];
+for(let p of productos){let dev=+document.getElementById('dev-'+p.id).value||0,ent=+document.getElementById('ent-'+p.id).value||0;
+if(ent>p.stock)return alert('No hay stock suficiente de '+p.nombre);
+if(dev||ent)detalle.push({id:p.id,nombre:p.nombre,precio:p.precio,devuelve:dev,entrega:ent});
+devuelto+=dev*p.precio;entregado+=ent*p.precio;p.stock+=dev-ent;
+c.consigna[p.id]=Math.max(0,(c.consigna[p.id]||0)-dev+(modo==='Consignación'?ent:0));if(!c.consigna[p.id])delete c.consigna[p.id]}
+c.saldo=anterior-devuelto-pago+(modo==='Contado'?0:entregado);
+c.fechaCompromiso=document.getElementById('visita-fecha').value||c.fechaCompromiso||'';
+let mov={id:Date.now(),fecha:new Date().toISOString(),clienteId:c.id,cliente:c.nombre,telefono:c.telefono,anterior,devuelto,pago,entregado,modo,detalle,saldo:c.saldo,fechaCompromiso:c.fechaCompromiso};
+movimientos.push(mov);ultimoMov=mov;guardarTodo();pintarTodo();abrirVisita(c.id);
+document.getElementById('visita-botones').innerHTML=`<button class="accion" onclick="imprimirMov(ultimoMov,1,false)">Imprimir 1 copia</button><button class="accion sec" onclick="imprimirMov(ultimoMov,2,true)">2 copias con firma</button><button class="accion sec" onclick="whatsMov(ultimoMov)">Compartir por WhatsApp</button>`;
+alert('Visita guardada. Saldo: '+dinero(c.saldo))}
+function textoMov(m,firma){let t='AMARANTO SAN CARLOS\nCircuito el Roble 32, Fracc. S.A.R.H.\nXilotzingo, Puebla, Pue. 72593\nWhatsApp: 231 130 81 53\n'+new Date(m.fecha).toLocaleString()+'\nCliente: '+m.cliente+'\n----------------\nTenía: '+dinero(m.anterior)+'\n';
+m.detalle.forEach(d=>{if(d.devuelve)t+='Devuelve '+d.devuelve+' x '+d.nombre+' -'+dinero(d.devuelve*d.precio)+'\n';if(d.entrega)t+='Se le deja '+d.entrega+' x '+d.nombre+' '+dinero(d.entrega*d.precio)+'\n'});
+t+='Pago: -'+dinero(m.pago)+'\nModo: '+m.modo+(m.fechaCompromiso?'\nFecha compromiso: '+m.fechaCompromiso:'')+'\n----------------\nSALDO: '+dinero(m.saldo)+'\nGracias'+(firma?'\n\nFirma: ________________':'');return t}
+function imprimirMov(m,copias,firma){document.getElementById('ticket').innerText=Array(copias).fill(textoMov(m,firma)).join('\n\n- - - - - - - -\n\n');window.print()}
+function whatsMov(m){let tel=(m.telefono||'').replace(/\D/g,'');if(!tel)return alert('El cliente no tiene WhatsApp');window.open('https://wa.me/52'+tel+'?text='+encodeURIComponent(textoMov(m,false)),'_blank')}
+function verHistorial(id){mostrar('clientes');let l=movimientos.filter(m=>m.clienteId===id).reverse();
+document.getElementById('historial').innerHTML=l.map(m=>`<div class="item"><b>${new Date(m.fecha).toLocaleString()}</b><br><small>Saldo ${dinero(m.saldo)} · Pago ${dinero(m.pago)}</small><br><button class="mini" onclick="reimprimir(${m.id})">Reimprimir</button> <button class="mini" onclick="whatsMov(movimientos.find(x=>x.id===${m.id}))">WhatsApp</button></div>`).join('')||'<p>Sin visitas.</p>'}
+function reimprimir(id){imprimirMov(movimientos.find(m=>m.id===id),1,false)}
+function ventaOcasional(){mostrar('ventas');document.getElementById('venta-cliente').value='0'}
+function agregarCarrito(){let p=productos.find(x=>x.id==document.getElementById('venta-producto').value);let cant=+document.getElementById('venta-cantidad').value;
+if(!p)return alert('Primero agrega un producto');if(cant<=0||cant>p.stock)return alert('Cantidad o stock no válido');
+carrito.push({id:p.id,nombre:p.nombre,precio:p.precio,cantidad:cant});pintarCarrito()}
+function totalCarrito(){return carrito.reduce((s,i)=>s+i.cantidad*i.precio,0)}
+function pintarCarrito(){document.getElementById('carrito').innerHTML=carrito.map((i,x)=>`<div class="item"><div class="fila"><span>${i.cantidad} x ${i.nombre}</span><b>${dinero(i.cantidad*i.precio)}</b></div><button class="mini" onclick="carrito.splice(${x},1);pintarCarrito()">Quitar</button></div>`).join('')||'<p>Carrito vacío.</p>';
+document.getElementById('total-venta').textContent=dinero(totalCarrito())}
+function registrarVenta(){if(!carrito.length){alert('Carrito vacío');return null}
+let c=clientes.find(x=>x.id==document.getElementById('venta-cliente').value)||{nombre:'Público general',telefono:'',saldo:0};
+let total=totalCarrito(),pago=+document.getElementById('venta-pago').value||0,tipo=document.getElementById('venta-tipo').value;
+carrito.forEach(i=>{let p=productos.find(x=>x.id===i.id);if(p)p.stock-=i.cantidad});
+if(c.id){if(tipo==='Crédito')c.saldo+=total-pago;else if(pago<total)c.saldo+=total-pago;c.fechaCompromiso=document.getElementById('venta-fecha').value||c.fechaCompromiso||''}
+let v={id:Date.now(),fecha:new Date().toISOString(),cliente:c.nombre,telefono:c.telefono,items:[...carrito],total,pago,tipo,saldo:c.saldo||0,fechaCompromiso:c.fechaCompromiso||''};
+ventas.push(v);guardarTodo();carrito=[];pintarTodo();return v}
+function textoTicket(v){let t='AMARANTO SAN CARLOS\n'+new Date(v.fecha).toLocaleString()+'\nCliente: '+v.cliente+'\n----------------\n';
+v.items.forEach(i=>t+=i.cantidad+' x '+i.nombre+' '+dinero(i.cantidad*i.precio)+'\n');
+return t+'----------------\nTOTAL: '+dinero(v.total)+'\nPago: '+dinero(v.pago)+' ('+v.tipo+')\nSaldo: '+dinero(v.saldo)+'\nGracias por su compra'}
+function cobrar(){let v=registrarVenta();if(!v)return;document.getElementById('ticket').innerText=textoTicket(v);window.print()}
+function cobrarWhatsApp(){let v=registrarVenta();if(!v)return;let tel=(v.telefono||'').replace(/\D/g,'');if(!tel)return alert('Venta guardada. Sin WhatsApp.');window.open('https://wa.me/52'+tel+'?text='+encodeURIComponent(textoTicket(v)),'_blank')}
+function guardarProducto(){let n=document.getElementById('producto-nombre').value.trim(),pr=+document.getElementById('producto-precio').value;
+if(!n||pr<=0)return alert('Nombre y precio válido');productos.push({id:Date.now(),nombre:n,precio:pr,stock:+document.getElementById('producto-stock').value||0});guardarTodo();pintarTodo();alert('Producto guardado')}
+function pintarProductos(){document.getElementById('lista-productos').innerHTML=productos.map(p=>`<div class="item"><div class="fila"><b>${p.nombre}</b><span>${dinero(p.precio)}</span></div><small>Stock camioneta: ${p.stock}</small><br><button class="mini" onclick="sumarStock(${p.id})">+1 stock</button> <button class="mini" onclick="borrarProducto(${p.id})">Borrar</button></div>`).join('')||'<p>Sin productos.</p>'}
+function sumarStock(id){let p=productos.find(x=>x.id===id);if(p)p.stock++;guardarTodo();pintarTodo()}
+function borrarProducto(id){if(!confirm('¿Borrar producto?'))return;productos=productos.filter(p=>p.id!==id);guardarTodo();pintarTodo()}
+function guardarProveedor(){let n=document.getElementById('prov-nombre').value.trim();if(!n)return alert('Escribe el nombre');
+proveedores.push({id:Date.now(),nombre:n,telefono:document.getElementById('prov-telefono').value.trim(),saldo:0});guardarTodo();pintarProveedores();alert('Proveedor guardado')}
+function pintarProveedores(){document.getElementById('lista-proveedores').innerHTML=proveedores.map(p=>`<div class="item"><div class="fila"><b>${p.nombre}</b><span>Debo ${dinero(p.saldo)}</span></div><small>${p.telefono||''}</small><br><button class="mini" onclick="movProveedor(${p.id},1)">Compra +</button> <button class="mini" onclick="movProveedor(${p.id},-1)">Pago -</button></div>`).join('')||'<p>Sin proveedores.</p>'}
+function movProveedor(id,signo){let m=+prompt(signo>0?'Monto de la compra':'Monto del pago');if(!m)return;let p=proveedores.find(x=>x.id===id);p.saldo+=signo*m;guardarTodo();pintarProveedores()}
+function pintarCorte(){let hoy=new Date().toDateString();let v=ventas.filter(x=>new Date(x.fecha).toDateString()===hoy);
+let m=movimientos.filter(x=>new Date(x.fecha).toDateString()===hoy);
+document.getElementById('resumen-corte').innerHTML=`<div class="item">Ventas hoy: <b>${v.length}</b> · ${dinero(v.reduce((s,x)=>s+x.total,0))}</div><div class="item">Cobrado en visitas: <b>${dinero(m.reduce((s,x)=>s+x.pago,0))}</b></div><div class="item">Por cobrar clientes: <b>${dinero(clientes.reduce((s,c)=>s+c.saldo,0))}</b></div><div class="item">Debo a proveedores: <b>${dinero(proveedores.reduce((s,p)=>s+p.saldo,0))}</b></div>`}
+function exportarRespaldo(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({clientes,productos,ventas,proveedores,movimientos},null,2)],{type:'application/json'}));a.download='respaldo-rutapos.json';a.click()}
+function importarRespaldo(e){let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);clientes=d.clientes||[];productos=d.productos||[];ventas=d.ventas||[];proveedores=d.proveedores||[];movimientos=d.movimientos||[];guardarTodo();pintarTodo();alert('Respaldo importado')}catch(x){alert('Respaldo no válido')}};r.readAsText(e.target.files[0])}
+function pintarTodo(){pintarClientes();pintarSelects();pintarProductos();pintarCarrito();pintarRuta();pintarProveedores()}
+window.addEventListener('load',pintarTodo);
+</script></body></html>
