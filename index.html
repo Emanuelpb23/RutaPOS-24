@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RutaPOS v27.8</title><meta name="theme-color" content="#020617">
+<title>RutaPOS v27.9</title><meta name="theme-color" content="#020617">
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#050508;color:#f1f5f9;padding-bottom:105px}
 header{padding:22px 18px 8px;max-width:900px;margin:auto}
@@ -28,9 +28,14 @@ main{padding:14px;max-width:900px;margin:auto}section{display:none}section.activ
 .fila-estado:last-child{border-bottom:0}
 .productos-card{background:#101014;border:1px solid #3a2a10;border-radius:24px;padding:18px;box-shadow:0 0 16px #ff8c0022}
 .productos-card h3{margin:0 0 10px;color:#ffb347;text-shadow:0 0 8px #ff8c00;font-size:16px;letter-spacing:1px;text-transform:uppercase}
-.prod-mini{background:#17130c;border:1px solid #3a2a10;border-radius:16px;padding:12px}
-.prod-mini b{font-size:14px;display:block;min-height:34px}
-.prod-mini .num{font-size:22px;font-weight:bold}
+.grafica-titulo{font-size:14px;font-weight:bold;margin:12px 0 6px}
+.grafica-fila{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px}
+.grafica-nombre{width:42%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d6d3e0}
+.grafica-pista{flex:1;height:12px;background:#1c1c22;border-radius:99px;overflow:hidden}
+.grafica-barra{height:100%;border-radius:99px;min-width:2px}
+.barra-naranja{background:linear-gradient(90deg,#ff8c00,#ffb347);box-shadow:0 0 8px #ff8c00}
+.barra-verde{background:linear-gradient(90deg,#00b377,#00e5a0);box-shadow:0 0 8px #00e5a0}
+.grafica-num{width:28px;text-align:right;font-weight:bold;font-size:14px}
 .barra{height:8px;background:#1e1b2e;border-radius:99px;margin:10px 0;overflow:hidden}
 .barra div{height:100%;background:#0ff;box-shadow:0 0 10px #0ff;border-radius:99px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
@@ -95,8 +100,7 @@ header,nav,main{display:none!important}
 <div class="fila-estado"><span>✕ No compraron</span><b id="inicio-no-compraron" style="color:#f87171">0</b></div>
 <div class="fila-estado"><span>🔒 Cerrado</span><b id="inicio-cerrado" style="color:#fbbf24">0</b></div>
 <div class="fila-estado"><span>➡️ Saltado</span><b id="inicio-saltado" style="color:#c084fc">0</b></div>
-<div class="fila-estado"><span>⏳ Pendiente</span><b id="inicio-pendiente" style="color:#93c5fd">0</b></div>
-<div class="extra" id="dash-detalle" style="color:#9ca3af;margin-top:8px"></div></div>
+<div class="fila-estado"><span>⏳ Pendiente</span><b id="inicio-pendiente" style="color:#93c5fd">0</b></div></div>
 
 <div class="columna">
 <div class="mini-card"><div class="icono" style="color:#c084fc;text-shadow:0 0 8px #a855f7">👥</div>
@@ -113,7 +117,10 @@ header,nav,main{display:none!important}
 </div>
 
 <div class="productos-card"><h3>📦 Productos</h3>
-<div class="grid2" id="inicio-productos"></div>
+<div class="grafica-titulo" style="color:#ffb347">Vendido hoy</div>
+<div id="grafica-vendido"></div>
+<div class="grafica-titulo" style="color:#00e5a0">Existencia en ruta</div>
+<div id="grafica-existencia"></div>
 <div class="fila" style="padding-top:12px"><b>Total piezas vendidas hoy</b><b id="inicio-piezas" style="color:#ffb347;font-size:20px">0</b></div></div>
 </section>
 
@@ -304,6 +311,10 @@ function borrarRuta(i){let r=rutas[i];
 if(clientes.some(c=>c.ruta===r.nombre))return alert('Esa ruta tiene clientes, primero cámbialos de ruta');
 if(!confirm('¿Borrar '+r.nombre+'?'))return;rutas.splice(i,1);guardarTodo();pintarTodo()}
 function clientesRuta(){let r=document.getElementById('ruta-nombre').value;return clientes.filter(c=>c.ruta===r).sort((a,b)=>a.orden-b.orden)}
+function nombreCorto(n){return n.replace('Oblea ','').replace(' con etiqueta',' c/et.').replace(' sin etiqueta',' s/et.')}
+function graficaHTML(filas,clase,color){
+let max=Math.max(1,...filas.map(f=>f.valor));
+return filas.map(f=>`<div class="grafica-fila"><span class="grafica-nombre">${nombreCorto(f.nombre)}</span><div class="grafica-pista"><div class="grafica-barra ${clase}" style="width:${f.valor/max*100}%"></div></div><span class="grafica-num" style="color:${f.valor?color:'#64748b'}">${f.valor}</span></div>`).join('')||'<p>Sin productos.</p>'}
 function pintarInicio(){
 let hora=new Date().getHours();
 document.getElementById('saludo').textContent=hora<12?'Buenos días,':hora<19?'Buenas tardes,':'Buenas noches,';
@@ -338,19 +349,17 @@ document.getElementById('inicio-creditos-detalle').textContent=deudores.length?d
 let conteo={};productos.forEach(p=>conteo[p.id]=0);
 m.forEach(x=>x.detalle.forEach(d=>{conteo[d.id]=(conteo[d.id]||0)+d.entrega}));
 v.forEach(x=>x.items.forEach(i=>{conteo[i.id]=(conteo[i.id]||0)+i.cantidad}));
-let ordenados=[...productos].sort((a,b)=>(conteo[b.id]||0)-(conteo[a.id]||0));
-document.getElementById('inicio-productos').innerHTML=ordenados.map(p=>`<div class="prod-mini"><b>${p.nombre}</b>
-<div style="display:flex;justify-content:space-between;margin-top:6px">
-<div><small>Vendido hoy</small><br><span class="num" style="color:${conteo[p.id]?'#ffb347':'#64748b'}">${conteo[p.id]||0}</span></div>
-<div style="text-align:right"><small>Existencia</small><br><span class="num" style="color:${p.stock?'#00e5a0':'#f87171'}">${p.stock}</span></div>
-</div></div>`).join('')||'<p>Sin productos.</p>';
+let porVendido=[...productos].sort((a,b)=>(conteo[b.id]||0)-(conteo[a.id]||0))
+ .map(p=>({nombre:p.nombre,valor:conteo[p.id]||0}));
+let porExistencia=[...productos].sort((a,b)=>b.stock-a.stock)
+ .map(p=>({nombre:p.nombre,valor:p.stock}));
+document.getElementById('grafica-vendido').innerHTML=graficaHTML(porVendido,'barra-naranja','#ffb347');
+document.getElementById('grafica-existencia').innerHTML=graficaHTML(porExistencia,'barra-verde','#00e5a0');
 document.getElementById('inicio-piezas').textContent=Object.values(conteo).reduce((s,x)=>s+x,0)}
 function pintarRuta(){let lista=clientesRuta(),hoy=hoyStr();
 let visitados=lista.filter(c=>!['Pendiente','Pasar a mañana'].includes(estadoDe(c))).length;
 document.getElementById('dash-progreso').textContent=visitados+' de '+lista.length;
 document.getElementById('dash-barra').style.width=(lista.length?visitados/lista.length*100:0)+'%';
-let m=movimientos.filter(x=>esHoy(x.fecha));
-document.getElementById('dash-detalle').textContent='Mercancía entregada: '+dinero(m.reduce((s,x)=>s+x.entregado,0));
 document.getElementById('lista-ruta').innerHTML=lista.map((c,i)=>{let e=estadoDe(c);return `<div class="item"><div class="fila"><span class="avatar">${iniciales(c.nombre)}</span><div style="flex:1"><b>${c.nombre}</b><br><small>${c.direccion||c.ruta} · #${i+1}</small><br><small>Saldo: ${dinero(c.saldo)}${c.fechaCompromiso&&c.fechaCompromiso<hoy?' · <span class=vencido>Vencido</span>':''}</small></div><span class="estado ${claseEstado(e)}">${e==='Compró'?'✓ ':''}${e}</span></div><button class="mini" onclick="mover(${c.id},-1)">↑</button> <button class="mini" onclick="mover(${c.id},1)">↓</button> <button class="mini" onclick="abrirVisita(${c.id})">Registrar visita</button></div>`}).join('')||'<p>Sin clientes en esta ruta.</p>';
 let ult=localStorage.getItem('rutapos_ultimo_respaldo'),dias=ult?Math.floor((Date.now()-new Date(ult))/86400000):99;
 document.getElementById('aviso-respaldo').innerHTML=dias>=2?'<div class="aviso">⚠️ Sin respaldo fuera de la app. Ve a Configuración &gt; Respaldo.</div>':'';
