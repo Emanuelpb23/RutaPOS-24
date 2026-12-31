@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RutaPOS v27.7</title><meta name="theme-color" content="#020617">
+<title>RutaPOS v27.8</title><meta name="theme-color" content="#020617">
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#050508;color:#f1f5f9;padding-bottom:105px}
 header{padding:22px 18px 8px;max-width:900px;margin:auto}
@@ -17,16 +17,21 @@ main{padding:14px;max-width:900px;margin:auto}section{display:none}section.activ
 .principal .total-dia{font-size:52px;font-weight:bold;line-height:1.1;margin:2px 0 18px}
 .punto{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
 .punto-verde{background:#00e5a0;box-shadow:0 0 8px #00e5a0}.punto-amarillo{background:#ffb300;box-shadow:0 0 8px #ffb300}
-.mini-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:start;margin-bottom:14px}
-.mini-card{background:#101014;border:1px solid #23232b;border-radius:22px;padding:16px 13px;min-height:128px}
-.mini-card.alta{min-height:152px}
-.mini-card .icono{font-size:22px;margin-bottom:12px}
+.columnas{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;margin-bottom:14px}
+.columna{display:grid;gap:10px}
+.mini-card{background:#101014;border:1px solid #23232b;border-radius:22px;padding:16px 14px}
+.mini-card .icono{font-size:22px;margin-bottom:10px}
 .mini-card .valor{font-size:27px;font-weight:bold;line-height:1.15;word-break:break-word}
 .mini-card .etiqueta{color:#9ca3af;margin-top:3px;font-size:15px}
 .mini-card .extra{font-size:14px;margin-top:3px}
+.fila-estado{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #23232b;font-size:15px}
+.fila-estado:last-child{border-bottom:0}
 .productos-card{background:#101014;border:1px solid #3a2a10;border-radius:24px;padding:18px;box-shadow:0 0 16px #ff8c0022}
-.productos-card h3{margin:0 0 8px;color:#ffb347;text-shadow:0 0 8px #ff8c00;font-size:16px;letter-spacing:1px;text-transform:uppercase}
-.barra{height:8px;background:#1e1b2e;border-radius:99px;margin-top:10px;overflow:hidden}
+.productos-card h3{margin:0 0 10px;color:#ffb347;text-shadow:0 0 8px #ff8c00;font-size:16px;letter-spacing:1px;text-transform:uppercase}
+.prod-mini{background:#17130c;border:1px solid #3a2a10;border-radius:16px;padding:12px}
+.prod-mini b{font-size:14px;display:block;min-height:34px}
+.prod-mini .num{font-size:22px;font-weight:bold}
+.barra{height:8px;background:#1e1b2e;border-radius:99px;margin:10px 0;overflow:hidden}
 .barra div{height:100%;background:#0ff;box-shadow:0 0 10px #0ff;border-radius:99px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .stat{background:#0b1220;border:1px solid #1e293b;border-radius:18px;padding:13px;text-align:center}.stat b{font-size:20px;display:block}
@@ -81,36 +86,35 @@ header,nav,main{display:none!important}
 </div>
 <div id="inicio-ventas-detalle" style="margin-top:12px"></div></div>
 
-<div class="mini-grid">
+<div class="columnas">
 <div class="mini-card"><div class="icono" style="color:#0ff;text-shadow:0 0 8px #0ff">🗺️</div>
 <div class="valor" id="dash-progreso">0 de 0</div>
 <div class="etiqueta">Avance de ruta</div>
-<div class="barra"><div id="dash-barra" style="width:0%"></div></div></div>
+<div class="barra"><div id="dash-barra" style="width:0%"></div></div>
+<div class="fila-estado"><span>✓ Compraron</span><b id="inicio-compraron" style="color:#00e5a0">0</b></div>
+<div class="fila-estado"><span>✕ No compraron</span><b id="inicio-no-compraron" style="color:#f87171">0</b></div>
+<div class="fila-estado"><span>🔒 Cerrado</span><b id="inicio-cerrado" style="color:#fbbf24">0</b></div>
+<div class="fila-estado"><span>➡️ Saltado</span><b id="inicio-saltado" style="color:#c084fc">0</b></div>
+<div class="fila-estado"><span>⏳ Pendiente</span><b id="inicio-pendiente" style="color:#93c5fd">0</b></div>
+<div class="extra" id="dash-detalle" style="color:#9ca3af;margin-top:8px"></div></div>
 
-<div class="mini-card alta"><div class="icono" style="color:#c084fc;text-shadow:0 0 8px #a855f7">👥</div>
+<div class="columna">
+<div class="mini-card"><div class="icono" style="color:#c084fc;text-shadow:0 0 8px #a855f7">👥</div>
 <div class="valor" id="inicio-clientes-total">0</div>
 <div class="etiqueta">Clientes existentes</div>
+<div class="fila-estado" style="margin-top:8px"><span>✨ Nuevos hoy</span><b id="inicio-clientes-nuevos" style="color:#39ff14">0</b></div>
 <div class="extra" id="inicio-clientes-detalle" style="color:#c084fc"></div></div>
 
-<div class="mini-card"><div class="icono" style="color:#39ff14;text-shadow:0 0 8px #39ff14">✨</div>
-<div class="valor" id="inicio-clientes-nuevos">0</div>
-<div class="etiqueta">Nuevos hoy</div></div>
+<div class="mini-card"><div class="icono" style="color:#ffe600;text-shadow:0 0 8px #ffe600">💳</div>
+<div class="valor" id="inicio-creditos-total">$0.00</div>
+<div class="etiqueta">Créditos</div>
+<div class="extra" id="inicio-creditos-detalle" style="color:#9ca3af"></div></div>
+</div>
 </div>
 
-<div class="mini-grid" style="grid-template-columns:1fr 1fr">
-<div class="mini-card"><div class="icono" style="color:#f0f;text-shadow:0 0 8px #f0f">✓</div>
-<div class="valor" id="inicio-compraron">0</div>
-<div class="etiqueta">Compraron hoy</div>
-<div class="extra" id="inicio-ruta-detalle" style="color:#9ca3af"></div></div>
-
-<div class="mini-card alta"><div class="icono" style="color:#ffe600;text-shadow:0 0 8px #ffe600">💵</div>
-<div class="valor" id="inicio-abonos">$0.00</div>
-<div class="etiqueta">Abonos de hoy</div>
-<div class="extra" id="dash-detalle" style="color:#9ca3af"></div></div>
-</div>
-
-<div class="productos-card"><h3>📦 Productos vendidos hoy</h3>
-<div id="inicio-productos"></div></div>
+<div class="productos-card"><h3>📦 Productos</h3>
+<div class="grid2" id="inicio-productos"></div>
+<div class="fila" style="padding-top:12px"><b>Total piezas vendidas hoy</b><b id="inicio-piezas" style="color:#ffb347;font-size:20px">0</b></div></div>
 </section>
 
 <section id="ventas"><div class="card"><h2>🛒 Punto de venta</h2>
@@ -318,24 +322,29 @@ document.getElementById('inicio-credito').textContent=dinero(credito);
 let numVentas=m.filter(x=>x.entregado>0).length+v.length;
 document.getElementById('inicio-ventas-count').textContent=numVentas+(numVentas===1?' venta':' ventas');
 document.getElementById('inicio-ventas-detalle').innerHTML='<small>Abonos recibidos hoy: '+dinero(abonos)+'</small>';
-document.getElementById('inicio-abonos').textContent=dinero(abonos);
 let lista=clientesRuta();
-let compro=lista.filter(c=>estadoDe(c)==='Compró').length,noCompro=lista.filter(c=>estadoDe(c)==='No compró').length;
-let cerrado=lista.filter(c=>estadoDe(c)==='Cerrado'||estadoDe(c)==='No estaba').length,pend=lista.filter(c=>estadoDe(c)==='Pendiente').length;
-let pasados=lista.filter(c=>estadoDe(c)==='Pasar a mañana').length;
-document.getElementById('inicio-compraron').textContent=compro;
-document.getElementById('inicio-ruta-detalle').textContent='✕ '+noCompro+' · 🔒 '+cerrado+' · Pend. '+pend+' · ➡️ '+pasados;
+document.getElementById('inicio-compraron').textContent=lista.filter(c=>estadoDe(c)==='Compró').length;
+document.getElementById('inicio-no-compraron').textContent=lista.filter(c=>estadoDe(c)==='No compró').length;
+document.getElementById('inicio-cerrado').textContent=lista.filter(c=>estadoDe(c)==='Cerrado'||estadoDe(c)==='No estaba').length;
+document.getElementById('inicio-saltado').textContent=lista.filter(c=>estadoDe(c)==='Pasar a mañana').length;
+document.getElementById('inicio-pendiente').textContent=lista.filter(c=>estadoDe(c)==='Pendiente').length;
 let nuevos=clientes.filter(c=>c.fechaAlta&&esHoy(c.fechaAlta));
 document.getElementById('inicio-clientes-total').textContent=clientes.length;
 document.getElementById('inicio-clientes-nuevos').textContent=nuevos.length;
 document.getElementById('inicio-clientes-detalle').textContent=nuevos.length?nuevos.map(c=>c.nombre).join(' · '):'';
-let conteo={};productos.forEach(p=>conteo[p.nombre]=0);
-m.forEach(x=>x.detalle.forEach(d=>{conteo[d.nombre]=(conteo[d.nombre]||0)+d.entrega}));
-v.forEach(x=>x.items.forEach(i=>{conteo[i.nombre]=(conteo[i.nombre]||0)+i.cantidad}));
-let filas=Object.entries(conteo).sort((a,b)=>b[1]-a[1]);
-let totalPiezas=filas.reduce((s,x)=>s+x[1],0);
-document.getElementById('inicio-productos').innerHTML=filas.map(x=>`<div class="fila" style="padding:6px 0;border-bottom:1px solid #23232b"><span>${x[0]}</span><b style="color:${x[1]?'#ffb347':'#64748b'};font-size:18px">${x[1]}</b></div>`).join('')
-+'<div class="fila" style="padding-top:9px"><b>Total piezas</b><b style="color:#ffb347;font-size:20px">'+totalPiezas+'</b></div>'}
+let deudores=clientes.filter(c=>c.saldo>0);
+document.getElementById('inicio-creditos-total').textContent=dinero(deudores.reduce((s,c)=>s+c.saldo,0));
+document.getElementById('inicio-creditos-detalle').textContent=deudores.length?deudores.length+(deudores.length===1?' cliente debe':' clientes deben'):'Nadie debe 🎉';
+let conteo={};productos.forEach(p=>conteo[p.id]=0);
+m.forEach(x=>x.detalle.forEach(d=>{conteo[d.id]=(conteo[d.id]||0)+d.entrega}));
+v.forEach(x=>x.items.forEach(i=>{conteo[i.id]=(conteo[i.id]||0)+i.cantidad}));
+let ordenados=[...productos].sort((a,b)=>(conteo[b.id]||0)-(conteo[a.id]||0));
+document.getElementById('inicio-productos').innerHTML=ordenados.map(p=>`<div class="prod-mini"><b>${p.nombre}</b>
+<div style="display:flex;justify-content:space-between;margin-top:6px">
+<div><small>Vendido hoy</small><br><span class="num" style="color:${conteo[p.id]?'#ffb347':'#64748b'}">${conteo[p.id]||0}</span></div>
+<div style="text-align:right"><small>Existencia</small><br><span class="num" style="color:${p.stock?'#00e5a0':'#f87171'}">${p.stock}</span></div>
+</div></div>`).join('')||'<p>Sin productos.</p>';
+document.getElementById('inicio-piezas').textContent=Object.values(conteo).reduce((s,x)=>s+x,0)}
 function pintarRuta(){let lista=clientesRuta(),hoy=hoyStr();
 let visitados=lista.filter(c=>!['Pendiente','Pasar a mañana'].includes(estadoDe(c))).length;
 document.getElementById('dash-progreso').textContent=visitados+' de '+lista.length;
