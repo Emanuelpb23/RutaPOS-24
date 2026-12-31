@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RutaPOS v30</title><meta name="theme-color" content="#020617">
+<title>RutaPOS v31</title><meta name="theme-color" content="#020617">
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#050508;color:#f1f5f9;padding-bottom:105px}
 header{padding:22px 18px 8px;max-width:900px;margin:auto}
@@ -182,7 +182,7 @@ header,nav,main{display:none!important}
 <div class="pago-mixto">
 <div><label>💵 Efectivo</label><input id="venta-efectivo" type="number" placeholder="0.00" oninput="pintarCarrito()"></div>
 <div><label>🏦 Transferencia</label><input id="venta-transferencia" type="number" placeholder="0.00" oninput="pintarCarrito()"></div>
-<div><label>💳 Crédito</label><input id="venta-credito" type="number" placeholder="0.00" readonly style="color:#ffe600;font-weight:bold"></div>
+<div><label>💳 Crédito</label><input id="venta-credito" type="number" placeholder="0.00" style="color:#ffe600;font-weight:bold" oninput="creditoManual=true;pintarCarrito()"></div>
 </div>
 <div id="venta-cambio" style="font-size:14px;color:#00e5a0"></div>
 <label>Nota del ticket (opcional)</label>
@@ -299,7 +299,7 @@ let rutas=JSON.parse(localStorage.getItem('rutapos_rutas')||'null')||[
  {nombre:'Ruta 1',dia:'Lunes'},{nombre:'Ruta 2',dia:'Miércoles'},{nombre:'Ruta 3',dia:'Jueves'}];
 let usuario=localStorage.getItem('rutapos_usuario')||'';
 let carrito=[],visitaId=null,ultimoMov=null,estadoSel='Compró';
-let modoVenta='Venta',preciosTicket={};
+let modoVenta='Venta',preciosTicket={},creditoManual=false;
 if(!productos.length){
  let id=1;
  ['Chocolate','Coco','Frutos rojos','Matcha','Capuchino'].forEach(s=>{
@@ -539,19 +539,33 @@ else if(+n>=0)preciosTicket[id]=+n;
 else return alert('Precio no válido');
 pintarGrid()}
 function ventaOcasional(){mostrar('ventas');document.getElementById('venta-cliente').value='0'}
-function signoItem(i){return (i.tipo==='Merma'||i.tipo==='Devolución')?-1:(i.tipo==='Cambio'?0:1)}
+function signoItem(i){return (i.tipo==='Merma'||i.tipo==='Devolución')?-1:1}
+function importeItem(i){
+if(i.tipo==='Cambio')return i.cantidad*(i.precio-(i.precioRegresa!==undefined?i.precioRegresa:i.precio));
+return signoItem(i)*i.cantidad*i.precio}
 function agregarCarrito(id){let p=productos.find(x=>x.id===id);if(!p)return;
 let tipo=modoVenta;
 if(tipo==='Venta'||tipo==='Cambio'){
 let n=carrito.filter(i=>i.id===id&&(i.tipo==='Venta'||i.tipo==='Cambio')).reduce((s,i)=>s+i.cantidad,0);
 if(n>=p.stock)return alert('Sin existencia suficiente de '+p.nombre)}
 let precio=preciosTicket[id]!==undefined?preciosTicket[id]:p.precio;
-let ex=carrito.find(i=>i.id===id&&i.tipo===tipo&&i.precio===precio);
+let regresa=null;
+if(tipo==='Cambio'){
+let lista=productos.map((x,i)=>(i+1)+'. '+x.nombre+' · '+dinero(x.precio)).join('\n');
+let def=productos.findIndex(x=>x.id===id)+1;
+let n=prompt('Cambio: entregas '+p.nombre+' ('+dinero(precio)+')\n\n¿Qué producto regresa? Escribe su número:\n\n'+lista,def);
+if(n===null)return;
+regresa=productos[+n-1];
+if(!regresa)return alert('Número no válido')}
+let ex=carrito.find(i=>i.id===id&&i.tipo===tipo&&i.precio===precio&&(!regresa||i.regresaId===regresa.id));
 if(ex)ex.cantidad++;
-else carrito.push({id:p.id,nombre:p.nombre,precio,precioFijo:p.precio,costo:costoDe(p),cantidad:1,tipo});
+else carrito.push({id:p.id,nombre:p.nombre,precio,precioFijo:p.precio,costo:costoDe(p),cantidad:1,tipo,
+regresaId:regresa?regresa.id:null,regresaNombre:regresa?regresa.nombre:null,
+precioRegresa:regresa?regresa.precio:null,costoRegresa:regresa?costoDe(regresa):null});
+if(tipo!=='Venta'){modoVenta='Venta';pintarModos()}
 pintarCarrito()}
 function cambiarCantidad(x,d){carrito[x].cantidad+=d;if(carrito[x].cantidad<=0)carrito.splice(x,1);pintarCarrito()}
-function subtotalCarrito(){return carrito.reduce((s,i)=>s+signoItem(i)*i.cantidad*i.precio,0)}
+function subtotalCarrito(){return carrito.reduce((s,i)=>s+importeItem(i),0)}
 function descuentoCarrito(){let sub=subtotalCarrito();if(sub<=0)return 0;
 let tipo=document.getElementById('venta-descuento-tipo').value;
 let valor=+document.getElementById('venta-descuento-valor').value||0;
@@ -561,9 +575,9 @@ return 0}
 function totalCarrito(){return subtotalCarrito()-descuentoCarrito()}
 function pintarCarrito(){
 document.getElementById('carrito').innerHTML=carrito.map((i,x)=>`<div class="carrito-item">
-<span style="flex:1">${i.nombre}<span class="tipo-chip chip-${i.tipo==='Devolución'?'devolucion':i.tipo.toLowerCase()}">${i.tipo}</span>${i.precio!==i.precioFijo&&i.precioFijo!==undefined?'<span class="tipo-chip chip-precio">'+dinero(i.precio)+'</span>':''}</span>
+<span style="flex:1">${i.nombre}<span class="tipo-chip chip-${i.tipo==='Devolución'?'devolucion':i.tipo.toLowerCase()}">${i.tipo}</span>${i.tipo==='Cambio'&&i.regresaNombre?'<br><small>Regresa: '+i.regresaNombre+' ('+dinero(i.precioRegresa)+')</small>':''}${i.precio!==i.precioFijo&&i.precioFijo!==undefined?'<span class="tipo-chip chip-precio">'+dinero(i.precio)+'</span>':''}</span>
 <button class="cant-btn" onclick="cambiarCantidad(${x},-1)">−</button><b>${i.cantidad}</b><button class="cant-btn" onclick="cambiarCantidad(${x},1)">+</button>
-<b style="width:74px;text-align:right">${dinero(signoItem(i)*i.cantidad*i.precio)}</b></div>`).join('')
+<b style="width:74px;text-align:right">${dinero(importeItem(i))}</b></div>`).join('')
 ||'<p style="margin:6px 0"><small>Sin productos. Elige el modo y toca + Agregar en un producto.</small></p>';
 let sub=subtotalCarrito(),desc=descuentoCarrito(),total=sub-desc;
 document.getElementById('venta-subtotal').textContent=dinero(sub);
@@ -573,23 +587,32 @@ document.getElementById('barra-cantidad').textContent=carrito.reduce((s,i)=>s+i.
 document.getElementById('barra-total').textContent=dinero(total);
 let ef=+document.getElementById('venta-efectivo').value||0;
 let tr=+document.getElementById('venta-transferencia').value||0;
-let credito=total-ef-tr;
-document.getElementById('venta-credito').value=credito>0?credito.toFixed(2):'0.00';
-document.getElementById('venta-cambio').textContent=credito<0?'Cambio a entregar: '+dinero(-credito):''}
+let credito;
+if(creditoManual){credito=+document.getElementById('venta-credito').value||0}
+else{credito=Math.max(0,total-ef-tr);
+document.getElementById('venta-credito').value=credito>0?credito.toFixed(2):'0.00'}
+let cambio=ef+tr+credito-total;
+document.getElementById('venta-cambio').textContent=cambio>0?'Cambio a entregar: '+dinero(cambio):''}
 function registrarVenta(){if(!carrito.length){alert('Agrega un producto');return null}
 let c=clientes.find(x=>x.id==document.getElementById('venta-cliente').value)||{nombre:'Público general',telefono:'',saldo:0};
 let subtotal=subtotalCarrito(),descuento=descuentoCarrito(),total=subtotal-descuento;
 let ef=+document.getElementById('venta-efectivo').value||0;
 let tr=+document.getElementById('venta-transferencia').value||0;
-let credito=total-ef-tr;
+let credito=creditoManual?(+document.getElementById('venta-credito').value||0):total-ef-tr;
+let cambio=ef+tr+credito-total;
 let nota=document.getElementById('venta-nota').value.trim();
 let necesitaCliente=carrito.some(i=>i.tipo!=='Venta')||credito>0;
 if(necesitaCliente&&!c.id)return alert('Para crédito, merma, devolución o cambio elige un cliente');
-let detalle=carrito.map(i=>i.cantidad+' x '+i.tipo+' '+i.nombre+' '+dinero(signoItem(i)*i.cantidad*i.precio)).join('\n');
-if(!confirm('Revisa la venta:\n\nCliente: '+c.nombre+'\n'+detalle+'\n\nSubtotal: '+dinero(subtotal)+'\nDescuento: -'+dinero(descuento)+'\nTOTAL: '+dinero(total)+'\nEfectivo: '+dinero(ef)+'\nTransferencia: '+dinero(tr)+'\nCrédito: '+dinero(Math.max(0,credito))+(credito<0?'\nCambio: '+dinero(-credito):'')+(nota?'\nNota: '+nota:'')+'\n\n¿Está correcto?'))return null;
+let detalle=carrito.map(i=>i.cantidad+' x '+i.tipo+' '+i.nombre+(i.tipo==='Cambio'&&i.regresaNombre?' (regresa '+i.regresaNombre+')':'')+' '+dinero(importeItem(i))).join('\n');
+if(!confirm('Revisa la venta:\n\nCliente: '+c.nombre+'\n'+detalle+'\n\nSubtotal: '+dinero(subtotal)+'\nDescuento: -'+dinero(descuento)+'\nTOTAL: '+dinero(total)+'\nEfectivo: '+dinero(ef)+'\nTransferencia: '+dinero(tr)+'\nCrédito: '+dinero(Math.max(0,credito))+(cambio>0?'\nCambio a entregar: '+dinero(cambio):'')+(nota?'\nNota: '+nota:'')+'\n\n¿Está correcto?'))return null;
 snapshot();
 carrito.forEach(i=>{let p=productos.find(x=>x.id===i.id);if(!p)return;
-if(i.tipo==='Venta'||i.tipo==='Cambio')p.stock-=i.cantidad;
+if(i.tipo==='Venta')p.stock-=i.cantidad;
+if(i.tipo==='Cambio'){p.stock-=i.cantidad;
+let r=productos.find(x=>x.id===i.regresaId);if(r)r.stock+=i.cantidad;
+if(c.id){c.consigna[p.id]=(c.consigna[p.id]||0)+i.cantidad;
+if(r){c.consigna[r.id]=Math.max(0,(c.consigna[r.id]||0)-i.cantidad);
+if(!c.consigna[r.id])delete c.consigna[r.id]}}}
 if(i.tipo==='Devolución')p.stock+=i.cantidad;
 if(c.id&&(i.tipo==='Merma'||i.tipo==='Devolución')){
 c.consigna[p.id]=Math.max(0,(c.consigna[p.id]||0)-i.cantidad);
@@ -599,29 +622,31 @@ c.fechaCompromiso=document.getElementById('venta-fecha').value||c.fechaCompromis
 let tipos=[ef>0?'Efectivo':null,tr>0?'Transferencia':null,credito>0?'Crédito':null].filter(Boolean);
 let v={id:Date.now(),fecha:new Date().toISOString(),cliente:c.nombre,telefono:c.telefono,items:[...carrito],subtotal,descuento,total,pago:ef+tr,pagoEfectivo:ef,pagoTransferencia:tr,credito,nota,tipo:tipos.join(' + ')||'Sin pago',saldo:c.saldo||0,usuario};
 ventas.push(v);guardarUltimo('venta',v);guardarTodo();
-carrito=[];preciosTicket={};modoVenta='Venta';
+carrito=[];preciosTicket={};modoVenta='Venta';creditoManual=false;
 document.getElementById('venta-efectivo').value='';document.getElementById('venta-transferencia').value='';
+document.getElementById('venta-credito').value='';
 document.getElementById('venta-descuento-tipo').value='';document.getElementById('venta-descuento-valor').value='';
 document.getElementById('venta-nota').value='';
 pintarModos();pintarTodo();return v}
 function htmlTicket(v){
-let filas=v.items.map(i=>`<div class="t-fila"><span>${i.cantidad} x ${sinAcentos(i.tipo&&i.tipo!=='Venta'?i.tipo+' ':'')}${sinAcentos(i.nombre)}</span><span>${dinero(signoItem(i)*i.cantidad*i.precio)}</span></div>`).join('');
+let filas=v.items.map(i=>`<div class="t-fila"><span>${i.cantidad} x ${sinAcentos(i.tipo&&i.tipo!=='Venta'?i.tipo+' ':'')}${sinAcentos(i.nombre)}${i.tipo==='Cambio'&&i.regresaNombre?'<br>Regresa: '+sinAcentos(i.regresaNombre):''}</span><span>${dinero(importeItem(i))}</span></div>`).join('');
 let pagos=(v.pagoEfectivo!==undefined)
 ?`<div class="t-fila"><span>Efectivo</span><span>${dinero(v.pagoEfectivo)}</span></div>
 <div class="t-fila"><span>Transferencia</span><span>${dinero(v.pagoTransferencia)}</span></div>
 <div class="t-fila"><span>Credito</span><span>${dinero(Math.max(0,v.credito||0))}</span></div>`
 :`<div class="t-fila"><span>Importe recibido (${sinAcentos(v.tipo)})</span><span>${dinero(v.pago)}</span></div>`;
+let cambio=v.pago+(v.credito||0)-v.total;
 return encabezadoTicket('COMPROBANTE DE VENTA',v.fecha,v.id,v.usuario)+
 `<div class="t-sep-fino"></div><div>Cliente: ${sinAcentos(v.cliente)}</div>
 <div class="t-sep-fino"></div>${filas}<div class="t-sep"></div>
 ${v.descuento?`<div class="t-fila"><span>Subtotal</span><span>${dinero(v.subtotal)}</span></div><div class="t-fila"><span>Descuento</span><span>-${dinero(v.descuento)}</span></div>`:''}
 <div class="t-fila t-total"><span>TOTAL</span><span>${dinero(v.total)}</span></div>${pagos}
-<div class="t-fila"><span>Cambio</span><span>${dinero(Math.max(0,v.pago-v.total))}</span></div>
+<div class="t-fila"><span>Cambio</span><span>${dinero(Math.max(0,cambio))}</span></div>
 <div class="t-fila"><span>Saldo del cliente</span><span>${dinero(v.saldo)}</span></div>
 ${v.nota?`<div class="t-sep-fino"></div><div>Nota: ${sinAcentos(v.nota)}</div>`:''}
 <div class="t-sep-fino"></div><div class="t-centro">Gracias por su compra</div>`}
 function textoTicket(v){let t='AMARANTO SAN CARLOS\nCircuito el Roble 32, Fracc. S.A.R.H.\nXilotzingo, Puebla, Pue. 72593\nWhatsApp: 231 130 81 53\n\nCOMPROBANTE DE VENTA\n'+new Date(v.fecha).toLocaleString()+(v.usuario?'\nAtendió: '+v.usuario:'')+'\nCliente: '+v.cliente+'\n----------------\n';
-v.items.forEach(i=>t+=i.cantidad+' x '+(i.tipo&&i.tipo!=='Venta'?i.tipo+' ':'')+i.nombre+' '+dinero(signoItem(i)*i.cantidad*i.precio)+'\n');
+v.items.forEach(i=>t+=i.cantidad+' x '+(i.tipo&&i.tipo!=='Venta'?i.tipo+' ':'')+i.nombre+(i.tipo==='Cambio'&&i.regresaNombre?' (regresa '+i.regresaNombre+')':'')+' '+dinero(importeItem(i))+'\n');
 t+='----------------\n';
 if(v.descuento)t+='Subtotal: '+dinero(v.subtotal)+'\nDescuento: -'+dinero(v.descuento)+'\n';
 t+='TOTAL: '+dinero(v.total)+'\n';
@@ -711,15 +736,16 @@ porProducto[d.nombre]=porProducto[d.nombre]||{entrega:0,devuelve:0,merma:0,ganan
 porProducto[d.nombre].entrega+=d.entrega;porProducto[d.nombre].devuelve+=d.devuelve;porProducto[d.nombre].merma+=mer;
 porProducto[d.nombre].ganancia+=(d.entrega-d.devuelve)*(d.precio-costo)-mer*d.precio})});
 v.forEach(x=>{ventaNeta-=(x.descuento||0);
-x.items.forEach(i=>{let costo=costoDe(i),sg=signoItem(i);
-ventaNeta+=sg*i.cantidad*i.precio;
+x.items.forEach(i=>{let costo=costoDe(i);
+ventaNeta+=importeItem(i);
 if(i.tipo==='Venta'||!i.tipo)costoNeto+=i.cantidad*costo;
 if(i.tipo==='Devolución')costoNeto-=i.cantidad*costo;
+if(i.tipo==='Cambio')costoNeto+=i.cantidad*(costo-(i.costoRegresa||costo));
 porProducto[i.nombre]=porProducto[i.nombre]||{entrega:0,devuelve:0,merma:0,ganancia:0};
 if(i.tipo==='Venta'||!i.tipo){porProducto[i.nombre].entrega+=i.cantidad;porProducto[i.nombre].ganancia+=i.cantidad*(i.precio-costo)}
 if(i.tipo==='Devolución'){porProducto[i.nombre].devuelve+=i.cantidad;porProducto[i.nombre].ganancia-=i.cantidad*(i.precio-costo)}
 if(i.tipo==='Merma'){porProducto[i.nombre].merma+=i.cantidad;porProducto[i.nombre].ganancia-=i.cantidad*i.precio}
-if(i.tipo==='Cambio'){porProducto[i.nombre].merma+=i.cantidad;porProducto[i.nombre].ganancia-=i.cantidad*costo}})});
+if(i.tipo==='Cambio'){porProducto[i.nombre].ganancia+=importeItem(i)-i.cantidad*(costo-(i.costoRegresa||costo))}})});
 let ganancia=ventaNeta-costoNeto,margen=ventaNeta?ganancia/ventaNeta*100:0;
 let topClientes=Object.entries(porCliente).sort((a,b)=>b[1]-a[1]).slice(0,5);
 let topProductos=Object.entries(porProducto).sort((a,b)=>b[1].entrega-a[1].entrega).slice(0,5);
