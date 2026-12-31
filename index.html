@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RutaPOS v27.3</title><meta name="theme-color" content="#020617">
+<title>RutaPOS v27.4</title><meta name="theme-color" content="#020617">
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#020617;color:#f1f5f9;padding-bottom:105px}
 header{padding:18px 16px 6px;max-width:900px;margin:auto}header small{color:#38bdf8;font-weight:bold;letter-spacing:1px}
@@ -45,7 +45,7 @@ header,nav,main{display:none!important}
 .t-total{font-size:17px;font-weight:800}.t-firma{margin-top:24px;border-top:1px solid #000;padding-top:3px;text-align:center}
 }
 </style></head><body>
-<header><small>AMARANTO SAN CARLOS · RutaPOS v27.3</small><h1>Mi ruta de hoy</h1><div id="fecha-hoy"></div></header>
+<header><small>AMARANTO SAN CARLOS · RutaPOS v27.4</small><h1>Mi ruta de hoy</h1><div id="fecha-hoy"></div></header>
 <main>
 <section id="inicio" class="activa">
 <div id="aviso-respaldo"></div>
@@ -59,6 +59,7 @@ header,nav,main{display:none!important}
 <div class="card" id="visita-card" style="display:none"><h2>Registro de visita</h2>
 <div id="visita-info"></div>
 <h3>Resultado de la visita</h3><div class="grid2" id="visita-estados"></div>
+<p><small>💡 Cambio: pon en <b>Merma</b> el producto dañado que regresa y en <b>Entrega</b> el nuevo. La diferencia de precio se refleja sola en el saldo.</small></p>
 <div id="visita-productos" style="margin-top:12px"></div>
 <label>Abono en efectivo $</label><input id="visita-pago-efectivo" type="number" value="0">
 <label>Abono por transferencia $</label><input id="visita-pago-transferencia" type="number" value="0">
@@ -250,7 +251,8 @@ document.getElementById('reporte-ruta').innerHTML=`<div class="grid3">
 <div class="stat"><small>Pendientes</small><b>${pend}</b></div>
 <div class="stat"><small>Pasados a mañana</small><b>${pasados}</b></div></div>
 <div class="item" style="margin-top:10px">Mercancía entregada <b style="float:right">${dinero(m.reduce((s,x)=>s+x.entregado,0))}</b></div>
-<div class="item">Abonos recibidos <b style="float:right">${dinero(m.reduce((s,x)=>s+x.pago,0))}</b></div>`;
+<div class="item">Abonos recibidos <b style="float:right">${dinero(m.reduce((s,x)=>s+x.pago,0))}</b></div>
+<div class="item">Merma <b style="float:right">${m.reduce((s,x)=>s+(x.mermaPiezas||0),0)} piezas · ${dinero(m.reduce((s,x)=>s+(x.merma||0),0))}</b></div>`;
 let horas=Array(12).fill(0);m.forEach(x=>{let h=new Date(x.fecha).getHours()-7;if(h>=0&&h<12)horas[h]++});
 let max=Math.max(1,...horas);
 document.getElementById('grafica').innerHTML=horas.map(h=>`<div style="height:${h/max*100}%"></div>`).join('');
@@ -265,26 +267,26 @@ estadoSel=estadoDe(c)==='Pendiente'?'Compró':estadoDe(c);pintarEstados();
 document.getElementById('visita-card').style.display='block';
 document.getElementById('visita-info').innerHTML=`<div class="fila"><span class="avatar">${iniciales(c.nombre)}</span><div style="flex:1"><b>${c.nombre}</b><br><small>${c.direccion||''} · ${c.ruta}</small></div></div>
 <div class="grid3" style="margin-top:10px"><div class="stat"><small>Saldo anterior</small><b>${dinero(c.saldo)}</b></div><div class="stat"><small>Modalidad</small><b style="font-size:13px">${c.tipo}</b></div><div class="stat"><small>Estado</small><b style="font-size:13px">${estadoDe(c)}</b></div></div>`;
-document.getElementById('visita-productos').innerHTML=productos.map(p=>`<div class="item"><b>${p.nombre}</b> <small>${dinero(p.precio)} · en consignación: ${c.consigna[p.id]||0} · existencia en ruta: ${p.stock}</small><div class="fila"><span>Devolución</span><input id="dev-${p.id}" type="number" value="0" style="width:85px"><span>Entrega</span><input id="ent-${p.id}" type="number" value="0" style="width:85px"></div></div>`).join('')||'<p>Agrega productos en Inventario.</p>';
+document.getElementById('visita-productos').innerHTML=productos.map(p=>`<div class="item"><b>${p.nombre}</b> <small>${dinero(p.precio)} · en consignación: ${c.consigna[p.id]||0} · existencia en ruta: ${p.stock}</small><div class="fila"><span>Devolución</span><input id="dev-${p.id}" type="number" value="0" style="width:65px"><span>Merma</span><input id="mer-${p.id}" type="number" value="0" style="width:65px"><span>Entrega</span><input id="ent-${p.id}" type="number" value="0" style="width:65px"></div></div>`).join('')||'<p>Agrega productos en Inventario.</p>';
 document.getElementById('visita-pago-efectivo').value=0;document.getElementById('visita-pago-transferencia').value=0;
 document.getElementById('visita-botones').innerHTML='';setTimeout(()=>document.getElementById('visita-card').scrollIntoView({behavior:'smooth'}),100)}
 function guardarVisita(){let c=clientes.find(x=>x.id===visitaId);if(!c)return;
 let pagoEfectivo=+document.getElementById('visita-pago-efectivo').value||0;
 let pagoTransferencia=+document.getElementById('visita-pago-transferencia').value||0;
 let pago=pagoEfectivo+pagoTransferencia,modo=document.getElementById('visita-modo').value;
-let anterior=c.saldo,devuelto=0,entregado=0,detalle=[];
-for(let p of productos){let dev=+document.getElementById('dev-'+p.id).value||0,ent=+document.getElementById('ent-'+p.id).value||0;
+let anterior=c.saldo,devuelto=0,merma=0,mermaPiezas=0,entregado=0,detalle=[];
+for(let p of productos){let dev=+document.getElementById('dev-'+p.id).value||0,mer=+document.getElementById('mer-'+p.id).value||0,ent=+document.getElementById('ent-'+p.id).value||0;
 if(ent>p.stock)return alert('Existencia insuficiente de '+p.nombre);
-if(dev||ent)detalle.push({id:p.id,nombre:p.nombre,precio:p.precio,costo:costoDe(p),devuelve:dev,entrega:ent});
-devuelto+=dev*p.precio;entregado+=ent*p.precio}
-let saldo=anterior-devuelto-pago+(modo==='Contado'?0:entregado);
-if(!confirm('Revisa antes de registrar:\n\nCliente: '+c.nombre+'\nResultado: '+estadoSel+'\nSaldo anterior: '+dinero(anterior)+'\nDevoluciones: -'+dinero(devuelto)+'\nAbono en efectivo: -'+dinero(pagoEfectivo)+'\nAbono por transferencia: -'+dinero(pagoTransferencia)+'\nMercancía entregada ('+modo+'): '+dinero(entregado)+'\n\nSALDO FINAL: '+dinero(saldo)+'\n\n¿Está correcto?'))return;
+if(dev||mer||ent)detalle.push({id:p.id,nombre:p.nombre,precio:p.precio,costo:costoDe(p),devuelve:dev,merma:mer,entrega:ent});
+devuelto+=dev*p.precio;merma+=mer*p.precio;mermaPiezas+=mer;entregado+=ent*p.precio}
+let saldo=anterior-devuelto-merma-pago+(modo==='Contado'?0:entregado);
+if(!confirm('Revisa antes de registrar:\n\nCliente: '+c.nombre+'\nResultado: '+estadoSel+'\nSaldo anterior: '+dinero(anterior)+'\nDevoluciones: -'+dinero(devuelto)+'\nMerma ('+mermaPiezas+' piezas): -'+dinero(merma)+'\nAbono en efectivo: -'+dinero(pagoEfectivo)+'\nAbono por transferencia: -'+dinero(pagoTransferencia)+'\nMercancía entregada ('+modo+'): '+dinero(entregado)+'\n\nSALDO FINAL: '+dinero(saldo)+'\n\n¿Está correcto?'))return;
 snapshot();
 for(let d of detalle){let p=productos.find(x=>x.id===d.id);p.stock+=d.devuelve-d.entrega;
-c.consigna[p.id]=Math.max(0,(c.consigna[p.id]||0)-d.devuelve+(modo==='Consignación'?d.entrega:0));if(!c.consigna[p.id])delete c.consigna[p.id]}
+c.consigna[p.id]=Math.max(0,(c.consigna[p.id]||0)-d.devuelve-(d.merma||0)+(modo==='Consignación'?d.entrega:0));if(!c.consigna[p.id])delete c.consigna[p.id]}
 c.saldo=saldo;c.estadoHoy=estadoSel;c.estadoFecha=hoyStr();
 c.fechaCompromiso=document.getElementById('visita-fecha').value||c.fechaCompromiso||'';
-let mov={id:Date.now(),fecha:new Date().toISOString(),clienteId:c.id,cliente:c.nombre,telefono:c.telefono,anterior,devuelto,pago,pagoEfectivo,pagoTransferencia,entregado,modo,detalle,saldo:c.saldo,fechaCompromiso:c.fechaCompromiso,estado:estadoSel,usuario};
+let mov={id:Date.now(),fecha:new Date().toISOString(),clienteId:c.id,cliente:c.nombre,telefono:c.telefono,anterior,devuelto,merma,mermaPiezas,pago,pagoEfectivo,pagoTransferencia,entregado,modo,detalle,saldo:c.saldo,fechaCompromiso:c.fechaCompromiso,estado:estadoSel,usuario};
 movimientos.push(mov);ultimoMov=mov;guardarUltimo('visita',mov);guardarTodo();pintarTodo();abrirVisita(c.id);
 document.getElementById('visita-botones').innerHTML=`<button class="accion" onclick="imprimirMov(ultimoMov,1,false)">Imprimir comprobante</button><button class="accion sec" onclick="imprimirMov(ultimoMov,2,true)">2 copias con firma</button><button class="accion sec" onclick="whatsMov(ultimoMov)">Enviar por WhatsApp</button><button class="accion pel" onclick="deshacer()">↩️ Deshacer este registro</button>`;
 alert('Visita registrada. Saldo final: '+dinero(c.saldo))}
@@ -298,6 +300,7 @@ ${usr||usuario?`<div>Atendio: ${sinAcentos(usr||usuario)}</div>`:''}`}
 function htmlMov(m,firma){
 let filas=m.detalle.map(d=>{let h='';
 if(d.devuelve)h+=`<div class="t-fila"><span>${d.devuelve} x Devolucion ${sinAcentos(d.nombre)}</span><span>-${dinero(d.devuelve*d.precio)}</span></div>`;
+if(d.merma)h+=`<div class="t-fila"><span>${d.merma} x Merma ${sinAcentos(d.nombre)}</span><span>-${dinero(d.merma*d.precio)}</span></div>`;
 if(d.entrega)h+=`<div class="t-fila"><span>${d.entrega} x Entrega ${sinAcentos(d.nombre)}</span><span>${dinero(d.entrega*d.precio)}</span></div>`;return h}).join('');
 let pagos=(m.pagoEfectivo!==undefined)
 ?`<div class="t-fila"><span>Abono en efectivo</span><span>-${dinero(m.pagoEfectivo)}</span></div><div class="t-fila"><span>Abono por transferencia</span><span>-${dinero(m.pagoTransferencia)}</span></div>`
@@ -312,7 +315,7 @@ ${m.fechaCompromiso?`<div>Vencimiento: ${m.fechaCompromiso}</div>`:''}
 ${firma?'<div class="t-firma">Firma del cliente</div>':''}`}
 function imprimirMov(m,copias,firma){imprimirHTML(Array(copias).fill(htmlMov(m,firma)).join('<div style="border-top:1px dashed #000;margin:14px 0"></div>'))}
 function textoMov(m){let t='AMARANTO SAN CARLOS\nCircuito el Roble 32, Fracc. S.A.R.H.\nXilotzingo, Puebla, Pue. 72593\nWhatsApp: 231 130 81 53\n\nCOMPROBANTE DE VISITA\n'+new Date(m.fecha).toLocaleString()+(m.usuario?'\nAtendió: '+m.usuario:'')+'\nCliente: '+m.cliente+'\nModalidad: '+m.modo+'\n----------------\nSaldo anterior: '+dinero(m.anterior)+'\n';
-m.detalle.forEach(d=>{if(d.devuelve)t+='Devolución '+d.devuelve+' x '+d.nombre+' -'+dinero(d.devuelve*d.precio)+'\n';if(d.entrega)t+='Mercancía entregada '+d.entrega+' x '+d.nombre+' '+dinero(d.entrega*d.precio)+'\n'});
+m.detalle.forEach(d=>{if(d.devuelve)t+='Devolución '+d.devuelve+' x '+d.nombre+' -'+dinero(d.devuelve*d.precio)+'\n';if(d.merma)t+='Merma '+d.merma+' x '+d.nombre+' -'+dinero(d.merma*d.precio)+'\n';if(d.entrega)t+='Mercancía entregada '+d.entrega+' x '+d.nombre+' '+dinero(d.entrega*d.precio)+'\n'});
 if(m.pagoEfectivo!==undefined)t+='Abono en efectivo: -'+dinero(m.pagoEfectivo)+'\nAbono por transferencia: -'+dinero(m.pagoTransferencia)+'\n';
 else t+='Abono recibido: -'+dinero(m.pago)+'\n';
 return t+'----------------\nSALDO FINAL: '+dinero(m.saldo)+(m.fechaCompromiso?'\nVencimiento: '+m.fechaCompromiso:'')+'\nGracias por su compra'}
@@ -420,7 +423,7 @@ return encabezadoTicket('CORTE CON PROVEEDOR',c.fecha,c.id,c.usuario)+
 function pintarCorte(){let desde=inicioPeriodo('actual');
 let v=ventas.filter(x=>new Date(x.fecha)>desde),m=movimientos.filter(x=>new Date(x.fecha)>desde);
 let ultimo=cortes[cortes.length-1];
-document.getElementById('resumen-corte').innerHTML=`<div class="item">Desde último corte: <b>${ultimo?new Date(ultimo.fecha).toLocaleString():'sin corte, desde hoy'}</b></div><div class="item">Ventas a público: <b>${v.length}</b> · ${dinero(v.reduce((s,x)=>s+x.total,0))}</div><div class="item">Abonos recibidos: <b>${dinero(m.reduce((s,x)=>s+x.pago,0))}</b></div><div class="item">Cuentas por cobrar: <b>${dinero(clientes.reduce((s,c)=>s+c.saldo,0))}</b></div><div class="item">Cuentas por pagar: <b>${dinero(proveedores.reduce((s,p)=>s+p.saldo,0))}</b></div>`}
+document.getElementById('resumen-corte').innerHTML=`<div class="item">Desde último corte: <b>${ultimo?new Date(ultimo.fecha).toLocaleString():'sin corte, desde hoy'}</b></div><div class="item">Ventas a público: <b>${v.length}</b> · ${dinero(v.reduce((s,x)=>s+x.total,0))}</div><div class="item">Abonos recibidos: <b>${dinero(m.reduce((s,x)=>s+x.pago,0))}</b></div><div class="item">Merma: <b>${m.reduce((s,x)=>s+(x.mermaPiezas||0),0)} piezas · ${dinero(m.reduce((s,x)=>s+(x.merma||0),0))}</b></div><div class="item">Cuentas por cobrar: <b>${dinero(clientes.reduce((s,c)=>s+c.saldo,0))}</b></div><div class="item">Cuentas por pagar: <b>${dinero(proveedores.reduce((s,p)=>s+p.saldo,0))}</b></div>`}
 function inicioPeriodo(forzado){let p=forzado||document.getElementById('reporte-periodo').value,hoy=new Date();hoy.setHours(0,0,0,0);
 if(p==='actual'){let ultimo=cortes[cortes.length-1];return ultimo?new Date(ultimo.fecha):hoy}
 if(p==='semana'){hoy.setDate(hoy.getDate()-6);return hoy}
@@ -430,6 +433,7 @@ function datosPeriodo(){let desde=inicioPeriodo();
 return{m:movimientos.filter(x=>new Date(x.fecha)>desde),v:ventas.filter(x=>new Date(x.fecha)>desde)}}
 function resumenPeriodo(){let{m,v}=datosPeriodo();
 let entregado=m.reduce((s,x)=>s+x.entregado,0),devuelto=m.reduce((s,x)=>s+x.devuelto,0),abonos=m.reduce((s,x)=>s+x.pago,0);
+let merma=m.reduce((s,x)=>s+(x.merma||0),0),mermaPiezas=m.reduce((s,x)=>s+(x.mermaPiezas||0),0);
 let ventasPublico=v.reduce((s,x)=>s+x.total,0),cobradoVentas=v.reduce((s,x)=>s+Math.min(x.pago,x.total),0);
 let efectivo=v.filter(x=>x.tipo==='Efectivo').reduce((s,x)=>s+Math.min(x.pago,x.total),0)
  +m.reduce((s,x)=>s+(x.pagoEfectivo!==undefined?x.pagoEfectivo:x.pago),0);
@@ -439,14 +443,14 @@ let compraron=m.filter(x=>x.estado==='Compró').length;
 let efectividad=m.length?Math.round(compraron/m.length*100):0;
 let ventaNeta=0,costoNeto=0,porCliente={},porProducto={};
 m.forEach(x=>{porCliente[x.cliente]=(porCliente[x.cliente]||0)+x.entregado;
-x.detalle.forEach(d=>{let costo=costoDe(d);
-ventaNeta+=(d.entrega-d.devuelve)*d.precio;costoNeto+=(d.entrega-d.devuelve)*costo;
-porProducto[d.nombre]=porProducto[d.nombre]||{entrega:0,devuelve:0,ganancia:0};
-porProducto[d.nombre].entrega+=d.entrega;porProducto[d.nombre].devuelve+=d.devuelve;
-porProducto[d.nombre].ganancia+=(d.entrega-d.devuelve)*(d.precio-costo)})});
+x.detalle.forEach(d=>{let costo=costoDe(d),mer=d.merma||0;
+ventaNeta+=(d.entrega-d.devuelve-mer)*d.precio;costoNeto+=(d.entrega-d.devuelve)*costo;
+porProducto[d.nombre]=porProducto[d.nombre]||{entrega:0,devuelve:0,merma:0,ganancia:0};
+porProducto[d.nombre].entrega+=d.entrega;porProducto[d.nombre].devuelve+=d.devuelve;porProducto[d.nombre].merma+=mer;
+porProducto[d.nombre].ganancia+=(d.entrega-d.devuelve)*(d.precio-costo)-mer*d.precio})});
 v.forEach(x=>x.items.forEach(i=>{let costo=costoDe(i);
 ventaNeta+=i.cantidad*i.precio;costoNeto+=i.cantidad*costo;
-porProducto[i.nombre]=porProducto[i.nombre]||{entrega:0,devuelve:0,ganancia:0};
+porProducto[i.nombre]=porProducto[i.nombre]||{entrega:0,devuelve:0,merma:0,ganancia:0};
 porProducto[i.nombre].entrega+=i.cantidad;porProducto[i.nombre].ganancia+=i.cantidad*(i.precio-costo)}));
 let ganancia=ventaNeta-costoNeto,margen=ventaNeta?ganancia/ventaNeta*100:0;
 let topClientes=Object.entries(porCliente).sort((a,b)=>b[1]-a[1]).slice(0,5);
@@ -454,7 +458,7 @@ let topProductos=Object.entries(porProducto).sort((a,b)=>b[1].entrega-a[1].entre
 let topGanancia=Object.entries(porProducto).sort((a,b)=>b[1].ganancia-a[1].ganancia).slice(0,5);
 let vencidos=clientes.filter(c=>c.saldo>0&&c.fechaCompromiso&&c.fechaCompromiso<hoyStr()).sort((a,b)=>b.saldo-a.saldo);
 let saldosAltos=[...clientes].filter(c=>c.saldo>0).sort((a,b)=>b.saldo-a.saldo).slice(0,5);
-return{m,v,entregado,devuelto,abonos,ventasPublico,cobrado:abonos+cobradoVentas,efectivo,transferencia,compraron,efectividad,ventaNeta,costoNeto,ganancia,margen,topClientes,topProductos,topGanancia,vencidos,saldosAltos}}
+return{m,v,entregado,devuelto,merma,mermaPiezas,abonos,ventasPublico,cobrado:abonos+cobradoVentas,efectivo,transferencia,compraron,efectividad,ventaNeta,costoNeto,ganancia,margen,topClientes,topProductos,topGanancia,vencidos,saldosAltos}}
 function pintarReportes(){let r=resumenPeriodo(),desde=inicioPeriodo();
 document.getElementById('reportes').innerHTML=`
 <p><small>Desde: ${desde.toLocaleString()}${usuario?' · Usuario: '+usuario:''}</small></p>
@@ -470,24 +474,25 @@ document.getElementById('reportes').innerHTML=`
 <div class="grid2">
 <div class="stat"><small>Mercancía entregada</small><b>${dinero(r.entregado)}</b></div>
 <div class="stat"><small>Devoluciones</small><b>${dinero(r.devuelto)}</b></div>
+<div class="stat"><small>Merma</small><b>${r.mermaPiezas} pzas · ${dinero(r.merma)}</b></div>
 <div class="stat"><small>Abonos recibidos</small><b>${dinero(r.abonos)}</b></div>
 <div class="stat"><small>Ventas a público</small><b>${dinero(r.ventasPublico)}</b></div>
 <div class="stat"><small>Total cobrado</small><b>${dinero(r.cobrado)}</b></div>
 <div class="stat"><small>Efectividad de visita</small><b>${r.efectividad}%</b></div></div>
 <div class="item" style="margin-top:10px">Efectivo <b style="float:right">${dinero(r.efectivo)}</b><br>Transferencia <b style="float:right">${dinero(r.transferencia)}</b><br>Visitas registradas <b style="float:right">${r.m.length}</b></div>
-<h3>Productos con mayor ganancia</h3>${r.topGanancia.map(x=>`<div class="item">${x[0]}<br><small>Entregados: ${x[1].entrega} · Devueltos: ${x[1].devuelve}</small> <b style="float:right">${dinero(x[1].ganancia)}</b></div>`).join('')||'<p>Sin datos en el periodo.</p>'}
+<h3>Productos con mayor ganancia</h3>${r.topGanancia.map(x=>`<div class="item">${x[0]}<br><small>Entregados: ${x[1].entrega} · Devueltos: ${x[1].devuelve} · Merma: ${x[1].merma||0}</small> <b style="float:right">${dinero(x[1].ganancia)}</b></div>`).join('')||'<p>Sin datos en el periodo.</p>'}
 <h3>Clientes con mayor entrega</h3>${r.topClientes.map(x=>`<div class="item">${x[0]} <b style="float:right">${dinero(x[1])}</b></div>`).join('')||'<p>Sin datos en el periodo.</p>'}
-<h3>Productos con mayor rotación</h3>${r.topProductos.map(x=>`<div class="item">${x[0]}<br><small>Entregados: ${x[1].entrega} · Devueltos: ${x[1].devuelve}</small></div>`).join('')||'<p>Sin datos.</p>'}
+<h3>Productos con mayor rotación</h3>${r.topProductos.map(x=>`<div class="item">${x[0]}<br><small>Entregados: ${x[1].entrega} · Devueltos: ${x[1].devuelve} · Merma: ${x[1].merma||0}</small></div>`).join('')||'<p>Sin datos.</p>'}
 <h3>Cuentas por cobrar vencidas</h3>${r.vencidos.map(c=>`<div class="item">${c.nombre}<br><small>Venció ${c.fechaCompromiso}</small> <b style="float:right">${dinero(c.saldo)}</b></div>`).join('')||'<p>Sin vencidos. 🎉</p>'}
 <h3>Saldos más altos</h3>${r.saldosAltos.map(c=>`<div class="item">${c.nombre} <b style="float:right">${dinero(c.saldo)}</b></div>`).join('')||'<p>Sin saldos.</p>'}`}
 function textoReporte(){let r=resumenPeriodo(),p=document.getElementById('reporte-periodo').selectedOptions[0].text;
-return 'AMARANTO SAN CARLOS\nReporte: '+p+(usuario?'\nUsuario: '+usuario:'')+'\nDesde: '+inicioPeriodo().toLocaleString()+'\n----------------\nVenta neta entregada: '+dinero(r.ventaNeta)+'\nCosto de mercancía: '+dinero(r.costoNeto)+'\nGANANCIA BRUTA: '+dinero(r.ganancia)+' ('+r.margen.toFixed(1)+'%)\n----------------\nMercancía entregada: '+dinero(r.entregado)+'\nDevoluciones: '+dinero(r.devuelto)+'\nAbonos recibidos: '+dinero(r.abonos)+'\nVentas a público: '+dinero(r.ventasPublico)+'\nTotal cobrado: '+dinero(r.cobrado)+'\nEfectivo: '+dinero(r.efectivo)+'\nTransferencia: '+dinero(r.transferencia)+'\nVisitas: '+r.m.length+' · Efectividad: '+r.efectividad+'%\nCuentas por cobrar: '+dinero(clientes.reduce((s,c)=>s+c.saldo,0))+'\nCuentas por pagar: '+dinero(proveedores.reduce((s,x)=>s+x.saldo,0))}
+return 'AMARANTO SAN CARLOS\nReporte: '+p+(usuario?'\nUsuario: '+usuario:'')+'\nDesde: '+inicioPeriodo().toLocaleString()+'\n----------------\nVenta neta entregada: '+dinero(r.ventaNeta)+'\nCosto de mercancía: '+dinero(r.costoNeto)+'\nGANANCIA BRUTA: '+dinero(r.ganancia)+' ('+r.margen.toFixed(1)+'%)\n----------------\nMercancía entregada: '+dinero(r.entregado)+'\nDevoluciones: '+dinero(r.devuelto)+'\nMerma: '+r.mermaPiezas+' piezas · '+dinero(r.merma)+'\nAbonos recibidos: '+dinero(r.abonos)+'\nVentas a público: '+dinero(r.ventasPublico)+'\nTotal cobrado: '+dinero(r.cobrado)+'\nEfectivo: '+dinero(r.efectivo)+'\nTransferencia: '+dinero(r.transferencia)+'\nVisitas: '+r.m.length+' · Efectividad: '+r.efectividad+'%\nCuentas por cobrar: '+dinero(clientes.reduce((s,c)=>s+c.saldo,0))+'\nCuentas por pagar: '+dinero(proveedores.reduce((s,x)=>s+x.saldo,0))}
 function compartirReporte(){window.open('https://wa.me/?text='+encodeURIComponent(textoReporte()),'_blank')}
 function compartirReportePeriodo(){compartirReporte()}
 function exportarCSV(){let{m,v}=datosPeriodo();
-let filas=[['Fecha','Tipo','Cliente','Usuario','Entregado','Devolucion','Abono','Abono efectivo','Abono transferencia','Total venta','Saldo final']];
-m.forEach(x=>filas.push([new Date(x.fecha).toLocaleString(),'Visita',x.cliente,x.usuario||'',x.entregado,x.devuelto,x.pago,x.pagoEfectivo??'',x.pagoTransferencia??'','',x.saldo]));
-v.forEach(x=>filas.push([new Date(x.fecha).toLocaleString(),'Venta',x.cliente,x.usuario||'','','',x.pago,'','',x.total,x.saldo]));
+let filas=[['Fecha','Tipo','Cliente','Usuario','Entregado','Devolucion','Merma','Merma piezas','Abono','Abono efectivo','Abono transferencia','Total venta','Saldo final']];
+m.forEach(x=>filas.push([new Date(x.fecha).toLocaleString(),'Visita',x.cliente,x.usuario||'',x.entregado,x.devuelto,x.merma||0,x.mermaPiezas||0,x.pago,x.pagoEfectivo??'',x.pagoTransferencia??'','',x.saldo]));
+v.forEach(x=>filas.push([new Date(x.fecha).toLocaleString(),'Venta',x.cliente,x.usuario||'','','','',x.pago,'','',x.total,x.saldo]));
 let csv='\ufeff'+filas.map(f=>f.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
 let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='reporte-rutapos.csv';a.click()}
 function importarRespaldo(e){let r=new FileReader();r.onload=()=>{try{snapshot();aplicarEstado(JSON.parse(r.result));guardarTodo();pintarTodo();alert('Respaldo importado')}catch(x){alert('Respaldo no válido')}};r.readAsText(e.target.files[0])}
