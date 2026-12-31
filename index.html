@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RutaPOS v28</title><meta name="theme-color" content="#020617">
+<title>RutaPOS v28.1</title><meta name="theme-color" content="#020617">
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#050508;color:#f1f5f9;padding-bottom:105px}
 header{padding:22px 18px 8px;max-width:900px;margin:auto}
@@ -9,6 +9,9 @@ header{padding:22px 18px 8px;max-width:900px;margin:auto}
 .negocio{color:#9ca3af;font-size:16px}
 .avatar-grande{width:58px;height:58px;border-radius:18px;background:#14101f;border:1px solid #2e2450;color:#a78bfa;text-align:center;line-height:58px;font-size:26px;font-weight:bold;flex:none;box-shadow:0 0 14px #7c3aed55}
 main{padding:14px;max-width:900px;margin:auto}section{display:none}section.activa{display:block}
+section.informe::before{content:"👁 Solo informativo · entra desde la barra de abajo para modificar";display:block;background:#14101f;border:1px solid #3b2a6b;color:#c4b5fd;border-radius:16px;padding:11px 14px;margin-bottom:12px;font-size:14px}
+section.informe button{display:none!important}
+section.informe .ocultar-informe{display:none!important}
 .card{background:#0b1220;border:1px solid #1e293b;border-radius:22px;padding:16px;margin-bottom:12px}
 .clicable{cursor:pointer}.clicable:active{transform:scale(.985)}
 .principal{background:linear-gradient(150deg,#1d1433,#120d24 60%,#0d0a1a);border:1px solid #3b2a6b;border-radius:28px;padding:22px;margin-bottom:14px;box-shadow:0 0 22px #7c3aed33}
@@ -91,7 +94,7 @@ header,nav,main{display:none!important}
 <section id="inicio" class="activa">
 <div id="aviso-respaldo"></div>
 
-<div class="principal clicable" onclick="mostrar('reportes')">
+<div class="principal clicable" onclick="abrirInforme('reportes')">
 <div class="fila"><span class="fecha" id="fecha-hoy"></span><span class="badge-ventas" id="inicio-ventas-count">0 ventas</span></div>
 <div class="titulo">Ventas del día ›</div>
 <div class="total-dia" id="inicio-total">$0.00</div>
@@ -102,7 +105,7 @@ header,nav,main{display:none!important}
 <div id="inicio-ventas-detalle" style="margin-top:12px"></div></div>
 
 <div class="columnas">
-<div class="mini-card clicable" onclick="mostrar('ruta')"><div class="icono" style="color:#0ff;text-shadow:0 0 8px #0ff">🗺️</div>
+<div class="mini-card clicable" onclick="abrirInforme('ruta')"><div class="icono" style="color:#0ff;text-shadow:0 0 8px #0ff">🗺️</div>
 <div class="valor" id="dash-progreso">0 de 0</div>
 <div class="etiqueta">Avance de ruta ›</div>
 <div class="barra"><div id="dash-barra" style="width:0%"></div></div>
@@ -113,20 +116,20 @@ header,nav,main{display:none!important}
 <div class="fila-estado"><span>⏳ Pendiente</span><b id="inicio-pendiente" style="color:#93c5fd">0</b></div></div>
 
 <div class="columna">
-<div class="mini-card clicable" onclick="mostrar('clientes')"><div class="icono" style="color:#c084fc;text-shadow:0 0 8px #a855f7">👥</div>
+<div class="mini-card clicable" onclick="abrirInforme('clientes')"><div class="icono" style="color:#c084fc;text-shadow:0 0 8px #a855f7">👥</div>
 <div class="valor" id="inicio-clientes-total">0</div>
 <div class="etiqueta">Clientes existentes ›</div>
 <div class="fila-estado" style="margin-top:8px"><span>✨ Nuevos hoy</span><b id="inicio-clientes-nuevos" style="color:#39ff14">0</b></div>
 <div class="extra" id="inicio-clientes-detalle" style="color:#c084fc"></div></div>
 
-<div class="mini-card clicable" onclick="mostrar('clientes')"><div class="icono" style="color:#ffe600;text-shadow:0 0 8px #ffe600">💳</div>
+<div class="mini-card clicable" onclick="abrirInforme('clientes')"><div class="icono" style="color:#ffe600;text-shadow:0 0 8px #ffe600">💳</div>
 <div class="valor" id="inicio-creditos-total">$0.00</div>
 <div class="etiqueta">Créditos ›</div>
 <div class="extra" id="inicio-creditos-detalle" style="color:#9ca3af"></div></div>
 </div>
 </div>
 
-<div class="productos-card clicable" onclick="mostrar('almacen')"><h3>📦 Productos ›</h3>
+<div class="productos-card clicable" onclick="abrirInforme('almacen')"><h3>📦 Productos ›</h3>
 <div class="grafica-titulo" style="color:#ffb347">Vendido hoy</div>
 <div id="grafica-vendido"></div>
 <div class="grafica-titulo" style="color:#00e5a0">Existencia en ruta</div>
@@ -151,7 +154,7 @@ header,nav,main{display:none!important}
 <div id="lista-ruta"></div>
 <button class="accion" onclick="ventaOcasional()">🛒 Venta a público general</button>
 <button class="accion sec" onclick="reimprimirUltimo()">🧾 Reimprimir último ticket</button></div>
-<div class="card" id="visita-card" style="display:none"><h2>Registro de visita</h2>
+<div class="card ocultar-informe" id="visita-card" style="display:none"><h2>Registro de visita</h2>
 <div id="visita-info"></div>
 <h3>Resultado de la visita</h3><div class="grid2" id="visita-estados"></div>
 <p><small>💡 Cambio: pon en <b>Merma</b> el producto dañado que regresa y en <b>Entrega</b> el nuevo. La diferencia de precio se refleja sola en el saldo.</small></p>
@@ -164,7 +167,7 @@ header,nav,main{display:none!important}
 <div id="visita-botones"></div></div>
 </section>
 
-<section id="clientes"><div class="card"><h2>👥 Alta de cliente</h2>
+<section id="clientes"><div class="card ocultar-informe"><h2>👥 Alta de cliente</h2>
 <input id="cliente-nombre" placeholder="Nombre o tienda"><input id="cliente-telefono" placeholder="WhatsApp 10 dígitos" type="tel">
 <input id="cliente-direccion" placeholder="Dirección / referencia"><label>Ruta</label><select id="cliente-ruta"></select>
 <label>Modalidad comercial</label><select id="cliente-tipo"><option>Consignación variable</option><option>Consignación fija</option><option>Crédito</option><option>Contado</option></select>
@@ -172,7 +175,7 @@ header,nav,main{display:none!important}
 <div class="card"><h3>Cuentas por cobrar</h3><input id="buscar-cliente" placeholder="Buscar..." oninput="pintarClientes()"><div id="lista-clientes"></div></div>
 <div class="card"><h3>Estado de cuenta / historial</h3><div id="historial"></div></div></section>
 
-<section id="almacen"><div class="card"><h2>📦 Inventario en ruta</h2>
+<section id="almacen"><div class="card ocultar-informe"><h2>📦 Inventario en ruta</h2>
 <input id="producto-nombre" placeholder="Nombre">
 <input id="producto-precio" type="number" placeholder="Precio de venta">
 <input id="producto-costo" type="number" placeholder="Costo proveedor">
@@ -195,7 +198,7 @@ header,nav,main{display:none!important}
 <div class="card"><h2>🧾 Liquidación de ruta</h2><div id="resumen-corte"></div>
 <button class="accion sec" onclick="deshacer()">↩️ Deshacer último registro</button></div>
 
-<div class="card"><h2>🏭 Corte con proveedor</h2>
+<div class="card ocultar-informe"><h2>🏭 Corte con proveedor</h2>
 <label>Proveedor</label><select id="corte-proveedor" onchange="pintarCorteProveedor()"></select>
 <div id="corte-info"></div>
 <h3>Devolución al proveedor (piezas, a costo)</h3><div id="corte-productos"></div>
@@ -281,12 +284,17 @@ async function compartirRespaldo(){let file=new File([JSON.stringify(estado(),nu
 localStorage.setItem('rutapos_ultimo_respaldo',new Date().toISOString());
 try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Respaldo RutaPOS'});pintarTodo();return}}catch(e){}
 let a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='respaldo-rutapos.json';a.click();pintarTodo()}
-function mostrar(id){document.querySelectorAll('section').forEach(s=>s.classList.remove('activa'));document.querySelectorAll('nav button').forEach(b=>b.classList.remove('activo'));
-document.getElementById(id).classList.add('activa');document.getElementById('btn-'+id).classList.add('activo');
+function mostrar(id,informe){
+document.querySelectorAll('section').forEach(s=>s.classList.remove('activa','informe'));
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('activo'));
+let sec=document.getElementById(id);sec.classList.add('activa');
+if(informe)sec.classList.add('informe');
+document.getElementById('btn-'+id).classList.add('activo');
 if(id==='inicio')pintarInicio();
 if(id==='reportes'){pintarCorte();pintarReportes();pintarCorteProveedor()}
 if(id==='configuracion'){pintarComprobantes();pintarRutas();pintarProveedores()}
 window.scrollTo(0,0)}
+function abrirInforme(id){mostrar(id,true)}
 function guardarUltimo(tipo,data){localStorage.setItem('rutapos_ultimo_ticket',JSON.stringify({tipo,data}))}
 function imprimirHTML(html){document.getElementById('ticket').innerHTML=html;window.print()}
 function reimprimir(tipo,id){
